@@ -89,7 +89,7 @@ namespace hero_chassis_controller {
         //路径发布
         ros::Publisher path_pub_;
         nav_msgs::Path path_msg_;
-        std::size_t path_max_poses_{5000};
+        std::size_t path_max_poses_{100000};
 
         //创建位姿发布者和广播
         ros::Publisher odom_pub_;
