@@ -34,6 +34,7 @@
     <!--动态改斜坡参数用到-->
     <depend>dynamic_reconfigure</depend>
 
+    <!-- 给pluginlib看插件：控制器类的声明的路径 -->
     <export>
         <controller_interface plugin="${prefix}/hero_chassis_controller_plugins.xml"/>
 

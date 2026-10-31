@@ -6,9 +6,8 @@
     <description>
         The heroChassisController is RoboMaster standard robot Chassis controller. It expects a EffortJointInterface
         type of hardware interface.
-
-        hand make shaung shuang!
     </description>
 
     </class>
 </library>
+

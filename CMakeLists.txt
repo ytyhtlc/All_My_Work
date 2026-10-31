@@ -1,3 +1,4 @@
+
 cmake_minimum_required(VERSION 3.10)
 project(hero_chassis_controller)
 
@@ -5,12 +6,8 @@ project(hero_chassis_controller)
 set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-## By adding -Wall and -Werror, the compiler does not ignore warnings anymore,
-## enforcing cleaner code.
-add_definitions(-Wall -Werror)
-
-find_package(catkin REQUIRED
-        COMPONENTS
+## usr var
+set(HERO_PKG
         roscpp
         roslint
         controller_interface
@@ -23,7 +20,16 @@ find_package(catkin REQUIRED
         tf2
         tf2_ros
         tf2_geometry_msgs
-        dynamic_reconfigure
+        dynamic_reconfigure)
+
+
+## By adding -Wall and -Werror, the compiler does not ignore warnings anymore,
+## enforcing cleaner code.
+add_definitions(-Wall -Werror)
+
+find_package(catkin REQUIRED
+        COMPONENTS
+        ${HERO_PKG}
 )
 
 find_package(X11 REQUIRED)
@@ -39,24 +45,8 @@ generate_dynamic_reconfigure_options(
 ###################################
 catkin_package(
         INCLUDE_DIRS include
-
         LIBRARIES
-
-        CATKIN_DEPENDS
-        roscpp
-        roslint
-        controller_interface
-        hardware_interface
-        geometry_msgs
-        pluginlib
-        control_toolbox
-        std_msgs
-        nav_msgs
-        tf2
-        tf2_ros
-        tf2_geometry_msgs
-        dynamic_reconfigure
-
+        CATKIN_DEPENDS ${HERO_PKG}
         DEPENDS
 )
 
@@ -72,30 +62,34 @@ include_directories(
 
 add_library(
         ${PROJECT_NAME}
+        SHARED
         src/${PROJECT_NAME}.cpp
 )
 
-add_dependencies(${PROJECT_NAME}
+add_dependencies(
+        ${PROJECT_NAME}
         ${catkin_EXPORTED_TARGETS}
         ${PROJECT_NAME}_gencfg
 )
 
-target_link_libraries(${PROJECT_NAME}
+target_link_libraries(
+        ${PROJECT_NAME}
         ${catkin_LIBRARIES}
 )
 
-add_executable(wasd_teleop
+add_executable(
+        wasd_teleop
         src/wasd_teleop.cpp
 )
-add_dependencies(wasd_teleop
+add_dependencies(
+        wasd_teleop
         ${catkin_EXPORTED_TARGETS}
 )
-target_link_libraries(wasd_teleop
+target_link_libraries(
+        wasd_teleop
         ${catkin_LIBRARIES}
         ${X11_LIBRARIES}
 )
 
 
 roslint_cpp()
-
-##shuang!
