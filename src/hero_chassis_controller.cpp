@@ -13,7 +13,8 @@ bool HeroChassisController::init(
       effort_joint_interface->getHandle("left_front_wheel_joint");
   front_right_joint_ =
       effort_joint_interface->getHandle("right_front_wheel_joint");
-  back_left_joint_ = effort_joint_interface->getHandle("left_back_wheel_joint");
+  back_left_joint_ =
+      effort_joint_interface->getHandle("left_back_wheel_joint");
   back_right_joint_ =
       effort_joint_interface->getHandle("right_back_wheel_joint");
 
@@ -165,9 +166,7 @@ void HeroChassisController::update(const ros::Time &time,
   vy_cmd_ = vy_;
   wz_cmd_ = wz_;
 
-  ///////////////////////////////
-  /// 判断全局系还是底盘系并分解速度
-  //////////////////////////////
+  // 判断全局系还是底盘系并分解速度
 
   if (use_global_vel_) {
     geometry_msgs::Vector3Stamped vin, vout;
@@ -187,10 +186,6 @@ void HeroChassisController::update(const ros::Time &time,
   }
 
   const double dt = period.toSec();
-
-  ////////////////////////////////
-  /// 将底盘系上的速度裁剪和斜坡控制
-  ///////////////////////////////
 
   auto clamp_abs = [](double v, double lim) {
     if (lim <= 0.0) {
@@ -214,9 +209,8 @@ void HeroChassisController::update(const ros::Time &time,
   vy_filt_ = slew(vy_filt_, vy_cmd_, max_acc_y_, dt);
   wz_filt_ = slew(wz_filt_, wz_cmd_, max_acc_w_, dt);
 
-  ///////////////////////////////////////
-  /// 逆运动学IK解算+PID控制+base_link速度发布
-  ///////////////////////////////////////
+
+  // 逆运动学IK解算+PID控制+base_link速度发布
 
   // IK解算出4个轮的目标速度
   w_fl_ = (vx_filt_ - vy_filt_ - R * wz_filt_) / wheel_radius_;
@@ -262,9 +256,7 @@ void HeroChassisController::update(const ros::Time &time,
                     w_fl_, wfl_real, w_fr_, wfr_real, w_bl_, wbl_real, w_br_,
                     wbr_real);
 
-  ///////////////////////////
   /// 正运动学fk+odom+tf广播部分
-  ///////////////////////////
 
   // 用读取到的实际速度FK解算出底盘bask_link下的速度
   vx_body_ = r / 4.0 * (wfl_real + wfr_real + wbl_real + wbr_real);

@@ -1,14 +1,14 @@
 #include <X11/Xlib.h>
 #include <X11/keysym.h>
-#include <geometry_msgs/Twist.h>
-#include <ros/ros.h>
-#include <std_msgs/Bool.h>
+
 #undef Bool
 #undef True
 #undef False
 #undef Status
 #undef None
 
+#include <geometry_msgs/Twist.h>
+#include <ros/ros.h>
 #include <std_msgs/Bool.h>
 
 #include <string>

@@ -3,11 +3,11 @@
     <name>hero_chassis_controller</name>
     <version>0.1.0</version>
 
-    <description>hero robot Chassis controller(手敲版) date:9.7 shuang!</description>
+    <description>麦克纳姆轮底盘控制器：接收 /cmd_vel，逆运动学得到四轮转速，四个 PID 出力矩，正运动学发布 /odom 和 odom 到 base_link。</description>
 
-    <maintainer email="2129274677@qq.com"> shuang </maintainer>
+    <maintainer email="2129274677@qq.com">lichen</maintainer>
     <license>BSD</license>
-    <author email="2129274677@qq.com"> shuang</author>
+    <author email="2129274677@qq.com">lichen</author>
 
 
     <!-- buildtool_depend: dependencies of the build process -->
@@ -21,9 +21,8 @@
     <depend>geometry_msgs</depend>
     <depend>controller_interface</depend>
     <depend>hardware_interface</depend>
-    <depend>forward_command_controller</depend>
     <depend>pluginlib</depend>
-    <depend>rm_description</depend>
+    <depend>rm_description_for_task</depend>
     <depend>control_toolbox</depend>
     <depend>std_msgs</depend>
 
@@ -31,7 +30,7 @@
     <depend>tf2</depend>
     <depend>tf2_ros</depend>
     <depend>tf2_geometry_msgs</depend>
-    <!--动态改斜坡参数用到-->
+    <!--速度和加速度限幅的 rqt 动态调参（HeroChassis.cfg），不是轮子 PID-->
     <depend>dynamic_reconfigure</depend>
 
     <!-- 给pluginlib看插件：控制器类的声明的路径 -->

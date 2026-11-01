@@ -7,7 +7,7 @@ controller:
     pid_bl: { p: 1.0, i: 4.0, d: 0.0, i_clamp: 12.0, antiwindup: true }
     pid_br: { p: 1.0, i: 4.0, d: 0.0, i_clamp: 12.0, antiwindup: true }
 
-    use_global_vel: true    #false=底盘模式，true=全局模式
+    use_global_vel: false    #false=底盘模式，true=全局模式
     global_frame: odom      #全局模式的世界系
 
     # 在控制器里使用的相关限幅参数
