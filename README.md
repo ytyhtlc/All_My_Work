@@ -1,6 +1,6 @@
 # hero_chassis_controller
 
-## Overview_cconflict_test
+## Overview
 
 麦克纳姆轮底盘控制器，基于 `ros_control` 的 `EffortJointInterface`。接收 `/cmd_vel`，用逆运动学得到四轮期望转速，四个 `control_toolbox::Pid` 出力矩；用正运动学积分里程计，发布 `/odom` 并广播 `odom -> base_link`。可在底盘坐标系速度模式和全局坐标系速度模式之间切换。
 
