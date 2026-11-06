@@ -45,8 +45,8 @@
                             <horizontal>
                                 <samples>360</samples>
                                 <resolution>1</resolution>
-                                <min_angle>-2.0</min_angle>
-                                <max_angle>2.0</max_angle>
+                                <min_angle>-3.1415926</min_angle>
+                                <max_angle>3.1415926</max_angle>
                             </horizontal>
                         </scan>
                         <range>
@@ -62,7 +62,7 @@
                     </ray>
                     <plugin name="gazebo_ros_lds_lfcd_controller" filename="libgazebo_ros_laser.so">
                         <topicName>scan</topicName>
-                        <frameName>${connected_to}</frameName>
+                        <frameName>${lidar_name}</frameName>
                     </plugin>
                 </sensor>
             </gazebo>

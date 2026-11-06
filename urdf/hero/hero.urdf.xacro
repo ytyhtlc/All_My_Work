@@ -7,11 +7,17 @@
     <xacro:arg name="camera_link" default="camera_link"/>
     <xacro:arg name="camera_optical_frame" default="camera_optical_frame"/>
     <xacro:arg name="use_simulation" default="true"/>
+    <xacro:arg name="use_rm_gazebo" default="false"/>
     <xacro:arg name="roller_type" default="realistic"/>
 
     <xacro:if value="$(arg load_chassis)">
         <xacro:include filename="$(find rm_description)/urdf/hero/chassis.urdf.xacro"/>
         <xacro:chassis roller_type="$(arg roller_type)"/>
+        <!-- laser -->
+        <xacro:include filename="$(find rm_description)/urdf/common/lidar2d.urdf.xacro"/>
+        <xacro:lidar2d connected_to="base_link" lidar_name="laser"
+                       simulation="$(arg use_simulation)" xyz="0 0 0.23" rpy="0 0 0"/>
+
         <xacro:if value="$(arg load_gimbal)">
             <xacro:include filename="$(find rm_description)/urdf/hero/gimbal.urdf.xacro"/>
             <xacro:include filename="$(find rm_description)/urdf/hero/gimbal.transmission.urdf.xacro"/>
@@ -32,12 +38,21 @@
     </xacro:if>
 
     <xacro:if value="$(arg use_simulation)">
-        <gazebo>
-            <plugin name="rm_ros_control" filename="librm_robot_hw_sim.so">
-                <robotNamespace>/</robotNamespace>
-                <robotSimType>rm_gazebo/RmRobotHWSim</robotSimType>
-            </plugin>
-        </gazebo>
+        <xacro:if value="$(arg use_rm_gazebo)">
+            <gazebo>
+                <plugin name="rm_ros_control" filename="librm_robot_hw_sim.so">
+                    <robotNamespace>/</robotNamespace>
+                    <robotSimType>rm_gazebo/RmRobotHWSim</robotSimType>
+                </plugin>
+            </gazebo>
+        </xacro:if>
+        <xacro:unless value="$(arg use_rm_gazebo)">
+            <gazebo>
+                <plugin name="gazebo_ros_control" filename="libgazebo_ros_control.so">
+                    <robotNamespace>/</robotNamespace>
+                </plugin>
+            </gazebo>
+        </xacro:unless>
     </xacro:if>
 
 </robot>

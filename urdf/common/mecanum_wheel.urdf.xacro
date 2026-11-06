@@ -59,10 +59,21 @@
         </joint>
 
         <gazebo reference="${prefix}_roller_${suffix}">
-            <mu1 value="2000.0"/>
-            <mu2 value="2000.0"/>
-            <kp value="1000000.0"/>
-            <kd value="100.0"/>
+            <!-- Sphere contacts are isotropic, so mu=2000 welds the wheel.
+                 Friction only along the roller axis; the free direction must slip. -->
+            <xacro:if value="${roller_type=='simple'}">
+                <mu1 value="2.0"/>
+                <mu2 value="0.01"/>
+                <fdir1>${roller_joint_axis_x} ${roller_joint_axis_y} ${roller_joint_axis_z}</fdir1>
+                <kp value="200000.0"/>
+                <kd value="1.0"/>
+            </xacro:if>
+            <xacro:unless value="${roller_type=='simple'}">
+                <mu1 value="2000.0"/>
+                <mu2 value="2000.0"/>
+                <kp value="1000000.0"/>
+                <kd value="100.0"/>
+            </xacro:unless>
             <material>Gazebo/Black</material>
         </gazebo>
 
@@ -84,11 +95,31 @@
                     </xacro:if>
                 </geometry>
             </visual>
+            <!-- Sphere stays on the ground as the hub turns. Roller links are not used:
+                 several of them touch at once and their free joints absorb the torque. -->
+            <xacro:if value="${roller_type == 'simple'}">
+                <collision>
+                    <origin xyz="0 0 0" rpy="0 0 0"/>
+                    <geometry>
+                        <sphere radius="${wheel_radius}"/>
+                    </geometry>
+                </collision>
+            </xacro:if>
             <inertial>
                 <mass value="0.59"/>
                 <inertia ixx="1.416e-3" ixy="0.0" ixz="0.0" iyy="2.749e-3" iyz="0.0" izz="1.416e-3"/>
             </inertial>
         </link>
+
+        <gazebo reference="${prefix}_wheel">
+            <material>Gazebo/Black</material>
+            <xacro:if value="${roller_type == 'simple'}">
+                <mu1 value="2.0"/>
+                <mu2 value="0.05"/>
+                <kp value="200000.0"/>
+                <kd value="50.0"/>
+            </xacro:if>
+        </gazebo>
 
         <!--  joint  -->
         <joint name="${prefix}_wheel_joint" type="revolute">
@@ -101,7 +132,7 @@
             <child link="${prefix}_wheel"/>
         </joint>
 
-        <xacro:unless value="${roller_type=='none'}">
+        <xacro:if value="${roller_type == 'realistic'}">
             <!-- 16 roller  2pi/16=0.393-->
             <xacro:roller prefix="${prefix}" suffix="0" theta="${0*0.393}" roller_type="${roller_type}"/>
             <xacro:roller prefix="${prefix}" suffix="1" theta="${1*0.393}" roller_type="${roller_type}"/>
@@ -119,7 +150,7 @@
             <xacro:roller prefix="${prefix}" suffix="13" theta="${13*0.393}" roller_type="${roller_type}"/>
             <xacro:roller prefix="${prefix}" suffix="14" theta="${14*0.393}" roller_type="${roller_type}"/>
             <xacro:roller prefix="${prefix}" suffix="15" theta="${15*0.393}" roller_type="${roller_type}"/>
-        </xacro:unless>
+        </xacro:if>
 
     </xacro:macro>
 
