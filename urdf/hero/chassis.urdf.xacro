@@ -1,6 +1,6 @@
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
-    <xacro:include filename="$(find rm_description_for_task)/urdf/common/mecanum_wheel.urdf.xacro"/>
+    <xacro:include filename="$(find rm_description)/urdf/common/mecanum_wheel.urdf.xacro"/>
 
     <!-- https://upload.wikimedia.org/wikipedia/commons/5/52/Wheelbase_and_Track.png -->
     <xacro:property name="wheel_track" value="0.4"/>
@@ -56,6 +56,32 @@
         <xacro:wheel_transmission prefix="left_back" mechanical_reduction="19.2032"/>
         <xacro:wheel_transmission prefix="right_back" mechanical_reduction="-19.2032"/>
 
+        <!-- 加入定向摩擦插件 -->
+        <xacro:if value="${roller_type == 'simple'}">
+            <xacro:property name="roller_ax" value="${sqrt(2) / 2}"/>
+
+            <gazebo>
+                <plugin name="hero_mecanum_contact"
+                        filename="libmecanum_contact.so">
+                    <wheel>
+                        <link>left_front_wheel</link>
+                        <fdir>${roller_ax} ${-1 * roller_ax} 0</fdir>
+                    </wheel>
+                    <wheel>
+                        <link>right_front_wheel</link>
+                        <fdir>${roller_ax} ${roller_ax} 0</fdir>
+                    </wheel>
+                    <wheel>
+                        <link>left_back_wheel</link>
+                        <fdir>${roller_ax} ${roller_ax} 0</fdir>
+                    </wheel>
+                    <wheel>
+                        <link>right_back_wheel</link>
+                        <fdir>${roller_ax} ${-1 * roller_ax} 0</fdir>
+                    </wheel>
+                </plugin>
+            </gazebo>
+        </xacro:if>
     </xacro:macro>
 
 </robot>

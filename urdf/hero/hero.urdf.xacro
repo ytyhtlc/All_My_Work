@@ -10,6 +10,10 @@
     <xacro:if value="$(arg load_chassis)">
         <xacro:include filename="$(find rm_description_for_task)/urdf/hero/chassis.urdf.xacro"/>
         <xacro:chassis roller_type="$(arg roller_type)"/>
+        <!-- 加入雷达 -->
+        <xacro:include filename="$(find rm_description_for_task)/urdf/common/lidar2d.urdf.xacro"/>
+        <xacro:lidar2d connected_to="base_link" lidar_name="laser"
+                       simulation="$(arg use_simulation)" xyz="0 0 0.23" rpy="0 0 0"/>
     </xacro:if>
 
     <xacro:if value="$(arg use_simulation)">
