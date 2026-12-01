@@ -72,7 +72,6 @@ RmRobotHWLoop::RmRobotHWLoop(ros::NodeHandle& nh, std::shared_ptr<RmRobotHW> har
   loop_thread_ = std::thread([&]() {
     while (loop_running_)
     {
-      if (loop_running_)
         update();
     }
   });
