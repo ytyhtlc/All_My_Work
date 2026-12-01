@@ -4,7 +4,7 @@
 
 麦克纳姆轮底盘控制器，基于 `ros_control` 的 `EffortJointInterface`。接收 `/cmd_vel`，用逆运动学得到四轮期望转速，四个 `control_toolbox::Pid` 出力矩；用正运动学积分里程计，发布 `/odom` 并广播 `odom -> base_link`。可在底盘坐标系速度模式和全局坐标系速度模式之间切换。
 
-速度先按 `max_vel_*` 限幅，再按 `max_acc_*` 做斜坡。积分出的位姿按距离采样，发布到 `/chassis_path`。仿真里用 `wasd_teleop` 发速度，Tab 切换坐标系。
+速度先按 `max_vel_*` 限幅，再按 `max_acc_*` 做斜坡。仿真里用 `wasd_teleop` 发速度，Tab 切换坐标系。
 
 **Keywords:** RoboMaster, ROS, ros_control, mecanum
 
@@ -70,9 +70,22 @@ Tested under [ROS] Noetic on Ubuntu 20.04.
 
 `rqt_plot` 用绝对话题名，例如 `/controller/hero_chassis_controller/fl/des`、`/controller/hero_chassis_controller/fl/act`（`fr`、`bl`、`br` 同样）。
 
+### Single M3508 position test
+
+同一功能包还提供单关节串级控制器
+`hero_chassis_controller/SingleJointPositionController`。它使用
+`EffortJointInterface`，位置环输出目标速度，速度环输出关节力矩。
+
+单电机硬件配置、URDF 和启动命令位于：
+
+    roslaunch rm_hw single_motor.launch bus:=can0 motor_can_id:=0x201
+
+具体说明见 `rm_hw/test_single/README.md`。
+
 ## Config files
 
-* **config/controllers.yaml**  四轮 PID；`use_global_vel`（false=底盘模式，true=全局模式）、`global_frame`；`max_vel_*`、`max_acc_*`；路径的 `path_sample_dist`、`path_pub_rate`、`path_max_poses`。
+* **config/controllers.yaml**  四轮 PID；`use_global_vel`（false=底盘模式，true=全局模式）、`global_frame`；`max_vel_*`、`max_acc_*`。
+* **config/single_joint_test.yaml**  单关节位置/速度串级 PID、关节名和角度回绕开关。
 
 ## Launch files
 
@@ -92,7 +105,6 @@ Tested under [ROS] Noetic on Ubuntu 20.04.
 ### Published Topics
 
 * **`/odom`** (`nav_msgs/Odometry`)  正运动学积分得到的里程计。
-* **`/chassis_path`** (`nav_msgs/Path`)  里程计采样出的轨迹，`frame_id` 为 `odom`。
 * **`fl/des` `fl/act`、`fr/*`、`bl/*`、`br/*`** (`std_msgs/Float64`)  
   在控制器命名空间下。四轮期望/实际角速度。绝对名例如 `/controller/hero_chassis_controller/fl/des`。
 
@@ -109,9 +121,6 @@ Tested under [ROS] Noetic on Ubuntu 20.04.
 * **`pid_fl` / `pid_fr` / `pid_bl` / `pid_br`**  各轮 `p`、`i`、`d`、`i_clamp`、`antiwindup`。
 * **`max_vel_x` / `max_vel_y` / `max_vel_w`** (double, default: 0.6 / 0.6 / 1.2)
 * **`max_acc_x` / `max_acc_y` / `max_acc_w`** (double, default: 1.5 / 1.5 / 3.0)
-* **`path_sample_dist`** (double, default: 0.02)  轨迹采样间距，米。
-* **`path_pub_rate`** (double, default: 20.0)
-* **`path_max_poses`** (int, default: 8000)
 
 轮距和轮半径在代码里写死，不是参数。
 

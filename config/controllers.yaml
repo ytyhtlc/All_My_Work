@@ -18,11 +18,6 @@ controller:
     max_acc_y: 1.5
     max_acc_w: 3.0
 
-    # 写字轨迹：2 cm 采样，20 Hz 发布，8000 点约 160 m 墨迹，控制器里使用，rviz显示路线的参数
-    path_sample_dist: 0.02
-    path_pub_rate: 20.0
-    path_max_poses: 8000
-
   # 关节状态控制器，获取关节状态的话题，TF
   joint_state_controller:
     type: joint_state_controller/JointStateController # 它的插件描述文件在发行版包里，这里的type不要改

@@ -29,10 +29,6 @@
 #include <hero_chassis_controller/HeroChassisConfig.h>
 #include <std_msgs/Bool.h>
 
-// 路径显示
-#include <geometry_msgs/PoseStamped.h>
-#include <nav_msgs/Path.h>
-
 namespace hero_chassis_controller {
 
 class HeroChassisController : public controller_interface::Controller<
@@ -92,17 +88,6 @@ class HeroChassisController : public controller_interface::Controller<
   control_toolbox::Pid pid_fr_;
   control_toolbox::Pid pid_bl_;
   control_toolbox::Pid pid_br_;
-
-  // 路径发布：按位移采样，控制环外降频发送，避免把仿真线程堵住
-  ros::Publisher path_pub_;
-  nav_msgs::Path path_msg_;
-  std::size_t path_max_poses_{8000};
-  double path_sample_dist_{0.02};
-  double path_pub_period_{0.05};
-  ros::Time last_path_pub_time_;
-  double last_path_x_{0.0};
-  double last_path_y_{0.0};
-  bool path_has_point_{false};
 
   // 创建位姿发布者和广播
   ros::Publisher odom_pub_;

@@ -44,19 +44,6 @@ bool HeroChassisController::init(
   // 初始化odom发布和创建话题
   odom_pub_ = root_nh.advertise<nav_msgs::Odometry>("/odom", 10);
 
-  // 路径话题：20 Hz 全量发布足够 RViz 画线，queue=1 只保留最新一帧
-  path_pub_ = root_nh.advertise<nav_msgs::Path>("/chassis_path", 1);
-  path_msg_.header.frame_id = "odom";
-  int path_max_poses = static_cast<int>(path_max_poses_);
-  controller_nh.param("path_max_poses", path_max_poses, path_max_poses);
-  path_max_poses_ = path_max_poses > 0
-                        ? static_cast<std::size_t>(path_max_poses)
-                        : path_max_poses_;
-  controller_nh.param("path_sample_dist", path_sample_dist_, path_sample_dist_);
-  double path_pub_rate = 20.0;
-  controller_nh.param("path_pub_rate", path_pub_rate, path_pub_rate);
-  path_pub_period_ = (path_pub_rate > 0.0) ? (1.0 / path_pub_rate) : 0.05;
-
   // 获取参数服务器上的世界系参数和全局速度开关参数
   controller_nh.param("use_global_vel", use_global_vel_, false);
   controller_nh.param("global_frame", global_frame_, std::string("odom"));
@@ -93,13 +80,6 @@ void HeroChassisController::starting(const ros::Time &time) {
   x_ = 0.0;
   y_ = 0.0;
   th_ = 0.0;
-
-  // 路径清0
-  path_msg_.poses.clear();
-  path_has_point_ = false;
-  last_path_x_ = 0.0;
-  last_path_y_ = 0.0;
-  last_path_pub_time_ = ros::Time(0);
 
   vx_filt_ = 0.0;
   vy_filt_ = 0.0;
@@ -286,39 +266,6 @@ void HeroChassisController::update(const ros::Time &time,
   odom.twist.twist.linear.y = vy_body_;
   odom.twist.twist.angular.z = omega_body_;
   odom_pub_.publish(odom);
-
-  // 按位移加点：2 cm 一眼能看成平滑连线，停车不加重复点
-  const double dx = x_ - last_path_x_;
-  const double dy = y_ - last_path_y_;
-  if (!path_has_point_ ||
-      (dx * dx + dy * dy) >= path_sample_dist_ * path_sample_dist_) {
-    geometry_msgs::PoseStamped ps;
-    ps.header.stamp = time;
-    ps.header.frame_id = "odom";
-    ps.pose = odom.pose.pose;
-
-    path_msg_.header.stamp = time;
-    path_msg_.poses.push_back(ps);
-    path_has_point_ = true;
-    last_path_x_ = x_;
-    last_path_y_ = y_;
-
-    // 顶满后一次丢掉 10%，避免每个新点都对 vector 头部 erase
-    if (path_msg_.poses.size() > path_max_poses_) {
-      const std::size_t drop =
-          (path_msg_.poses.size() - path_max_poses_) + (path_max_poses_ / 10);
-      path_msg_.poses.erase(path_msg_.poses.begin(),
-                            path_msg_.poses.begin() + static_cast<long>(drop));
-    }
-  }
-
-  if (path_pub_.getNumSubscribers() > 0 &&
-      (last_path_pub_time_.isZero() ||
-       (time - last_path_pub_time_).toSec() >= path_pub_period_)) {
-    path_msg_.header.stamp = time;
-    path_pub_.publish(path_msg_);
-    last_path_pub_time_ = time;
-  }
 
   // 创建tf消息和广播
   geometry_msgs::TransformStamped tf_msg;

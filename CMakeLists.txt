@@ -64,6 +64,7 @@ add_library(
         ${PROJECT_NAME}
         SHARED
         src/${PROJECT_NAME}.cpp
+        src/single_joint_position_controller.cpp
 )
 
 add_dependencies(
