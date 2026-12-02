@@ -1,0 +1,49 @@
+<launch>
+    <arg name="bus" default="can0"/>
+    <arg name="motor_can_id" default="0x201"/>
+    <arg name="mechanical_reduction" default="19.2032"/>
+    <arg name="rviz" default="false"/>
+
+    <param name="robot_description"
+           command="$(find xacro)/xacro
+                    $(find rm_hw)/test_single/single_motor.xacro
+                    mechanical_reduction:=$(arg mechanical_reduction)"/>
+
+    <rosparam file="$(find rm_hw)/config/actuator_coefficient.yaml"
+              command="load" ns="rm_hw"/>
+    <rosparam file="$(find rm_hw)/test_single/single_motor.yaml"
+              command="load"/>
+
+    <rosparam param="rm_hw/bus" subst_value="true">[$(arg bus)]</rosparam>
+    <rosparam param="rm_hw/actuators/test_wheel_motor/bus"
+              subst_value="true">$(arg bus)</rosparam>
+    <rosparam param="rm_hw/actuators/test_wheel_motor/id"
+              subst_value="true">$(arg motor_can_id)</rosparam>
+
+    <rosparam file="$(find hero_chassis_controller)/config/single_joint_test.yaml"
+              command="load"/>
+
+    <node name="rm_hw" pkg="rm_hw" type="rm_hw"
+          respawn="false" output="screen"/>
+
+    <node name="controller_spawner"
+          pkg="controller_manager"
+          type="spawner"
+          respawn="false"
+          output="screen"
+          args="controller/joint_state_controller
+                controller/single_joint_position_controller"/>
+
+    <node name="robot_state_publisher"
+          pkg="robot_state_publisher"
+          type="robot_state_publisher"
+          output="screen">
+        <param name="publish_frequency" value="50.0"/>
+    </node>
+
+    <node if="$(arg rviz)"
+          name="rviz"
+          pkg="rviz"
+          type="rviz"
+          args="-d $(find rm_description_for_task)/rviz/hero_chassis_controller_model.rviz"/>
+</launch>

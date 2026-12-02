@@ -1,0 +1,10 @@
+std_msgs/Header header
+int16[150] selected_armor_
+int16[150] count_number_
+float64 start_vel
+float64 switchtime
+float64 traject_output_yaw_
+float64 traject_acc_
+float64 traject_vel_
+int16 using_traject_
+float64[100] test_number
