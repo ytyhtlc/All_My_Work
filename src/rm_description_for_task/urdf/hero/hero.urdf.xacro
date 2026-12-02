@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="hero">
+
+    <xacro:arg name="load_chassis" default="true"/>
+    <xacro:arg name="camera_link" default="camera_link"/>
+    <xacro:arg name="camera_optical_frame" default="camera_optical_frame"/>
+    <xacro:arg name="use_simulation" default="true"/>
+    <xacro:arg name="roller_type" default="realistic"/>
+
+    <xacro:if value="$(arg load_chassis)">
+        <xacro:include filename="$(find rm_description_for_task)/urdf/hero/chassis.urdf.xacro"/>
+        <xacro:chassis roller_type="$(arg roller_type)"/>
+        <!-- 加入雷达 -->
+        <xacro:include filename="$(find rm_description_for_task)/urdf/common/lidar2d.urdf.xacro"/>
+        <xacro:lidar2d connected_to="base_link" lidar_name="laser"
+                       simulation="$(arg use_simulation)" xyz="0 0 0.23" rpy="0 0 0"/>
+        <!-- EKF 用 base_link 固定关节加入 base_imu，并向 Gazebo 提供 IMU 测量源。 -->
+        <xacro:include filename="$(find rm_description_for_task)/urdf/common/imu.urdf.xacro"/>
+        <xacro:IMU connected_to="base_link" imu_name="base_imu"
+                   simulation="$(arg use_simulation)" xyz="0 0 0.08" rpy="0 0 0"/>
+    </xacro:if>
+
+    <xacro:if value="$(arg use_simulation)">
+        <gazebo>
+            <plugin name="rm_ros_control" filename="librm_robot_hw_sim.so">
+                <robotNamespace>/</robotNamespace>
+                <robotSimType>rm_gazebo/RmRobotHWSim</robotSimType>
+            </plugin>
+        </gazebo>
+    </xacro:if>
+
+</robot>

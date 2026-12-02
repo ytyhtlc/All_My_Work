@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<package format="2">
+    <name>rm_description_for_task</name>
+    <version>0.1.9</version>
+    <description>RoboMaster robot description files</description>
+    <maintainer email="liaoqiayuan@gmail.com">Qiayuan Liao</maintainer>
+    <license>BSD</license>
+    <author email="liaoqiayuan@gmail.com">Qiayuan Liao</author>
+
+    <!-- buildtool_depend: dependencies of the build process -->
+    <buildtool_depend>catkin</buildtool_depend>
+    <exec_depend>xacro</exec_depend>
+    <exec_depend>rm_description</exec_depend>
+    <!-- EKF 用 Gazebo ROS IMU 插件发布标准 sensor_msgs/Imu 数据。 -->
+    <exec_depend>gazebo_plugins</exec_depend>
+    <exec_depend>gazebo_ros</exec_depend>
+
+</package>
