@@ -1,0 +1,34 @@
+<launch>
+  <!-- Assignment-style bringup: empty Gazebo + spawn hero + gazebo_ros_control.
+       Matches args used by simple_chassis_controller/run_simulation_and_controller.launch -->
+  <arg name="paused" default="true"/>
+  <arg name="gui" default="true"/>
+  <arg name="load_chassis" default="true"/>
+  <arg name="load_gimbal" default="false"/>
+  <arg name="load_shooter" default="false"/>
+  <arg name="use_simulation" default="true"/>
+  <arg name="use_rm_gazebo" default="false"/>
+  <arg name="roller_type" default="simple"/>
+  <arg name="spawn_z" default="0.2"/>
+
+  <include file="$(find gazebo_ros)/launch/empty_world.launch">
+    <arg name="paused" value="$(arg paused)"/>
+    <arg name="use_sim_time" value="true"/>
+    <arg name="gui" value="$(arg gui)"/>
+    <arg name="world_name" value="worlds/empty.world"/>
+  </include>
+
+  <!-- 执行xacro,把机器人模型数据放入参数服务器 -->
+  <param name="robot_description"
+         command="$(find xacro)/xacro $(find rm_description)/urdf/hero/hero.urdf.xacro
+                  load_chassis:=$(arg load_chassis)
+                  load_gimbal:=$(arg load_gimbal)
+                  load_shooter:=$(arg load_shooter)
+                  use_simulation:=$(arg use_simulation)
+                  use_rm_gazebo:=$(arg use_rm_gazebo)
+                  roller_type:=$(arg roller_type)"/>
+
+  <node name="spawn_urdf" pkg="gazebo_ros" type="spawn_model" output="screen"
+        args="-urdf -model hero -param robot_description -z $(arg spawn_z)"/>
+
+</launch>
