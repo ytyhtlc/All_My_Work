@@ -59,7 +59,25 @@ CanBus::CanBus(const std::string& bus_name, CanDataPtr data_ptr, int thread_prio
 void CanBus::write()
 {
   bool has_write_frame0 = false, has_write_frame1 = false;
-  // safety first
+
+
+  for (auto& item : *data_ptr_.id2act_data_)
+  {
+    if (item.second.type.find("rm") == std::string::npos)
+      continue;
+    const int id = item.first - 0x201;
+    if (-1 < id && id < 4)
+    {
+      has_write_frame0 = true;
+    }
+    else if (3 < id && id < 8)
+    {
+      has_write_frame1 = true;
+    }
+
+  }
+
+  // safety second
   std::fill(std::begin(rm_frame0_.data), std::end(rm_frame0_.data), 0);
   std::fill(std::begin(rm_frame1_.data), std::end(rm_frame1_.data), 0);
 
@@ -77,13 +95,11 @@ void CanBus::write()
       {
         rm_frame0_.data[2 * id] = static_cast<uint8_t>(static_cast<int16_t>(cmd) >> 8u);
         rm_frame0_.data[2 * id + 1] = static_cast<uint8_t>(cmd);
-        has_write_frame0 = true;
       }
       else if (3 < id && id < 8)
       {
         rm_frame1_.data[2 * (id - 4)] = static_cast<uint8_t>(static_cast<int16_t>(cmd) >> 8u);
         rm_frame1_.data[2 * (id - 4) + 1] = static_cast<uint8_t>(cmd);
-        has_write_frame1 = true;
       }
     }
     else if (item.second.type.find("cheetah") != std::string::npos)
@@ -113,6 +129,31 @@ void CanBus::write()
   if (has_write_frame0)
     socket_can_.write(&rm_frame0_);
   if (has_write_frame1)
+    socket_can_.write(&rm_frame1_);
+}
+
+void CanBus::writeZero()
+{
+  bool has_rm_frame0 = false;
+  bool has_rm_frame1 = false;
+
+  for (const auto& item : *data_ptr_.id2act_data_)
+  {
+    if (item.second.type.find("rm") == std::string::npos)
+      continue;
+    const int id = item.first - 0x201;
+    if (0 <= id && id < 4)
+      has_rm_frame0 = true;
+    else if (3 < id && id < 8)
+      has_rm_frame1 = true;
+  }
+
+  std::fill(std::begin(rm_frame0_.data), std::end(rm_frame0_.data), 0);
+  std::fill(std::begin(rm_frame1_.data), std::end(rm_frame1_.data), 0);
+
+  if (has_rm_frame0)
+    socket_can_.write(&rm_frame0_);
+  if (has_rm_frame1)
     socket_can_.write(&rm_frame1_);
 }
 

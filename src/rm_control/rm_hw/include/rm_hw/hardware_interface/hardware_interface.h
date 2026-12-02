@@ -102,6 +102,8 @@ public:
    */
   void write(const ros::Time& time, const ros::Duration& period) override;
 
+  void shutdown();
+
   void setCanBusThreadPriority(int thread_priority);
 
 private:

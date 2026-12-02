@@ -73,6 +73,8 @@ public:
    */
   void write();
 
+  void writeZero();
+
   void write(can_frame* frame);
 
   const std::string bus_name_;

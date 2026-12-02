@@ -177,6 +177,18 @@ void RmRobotHW::write(const ros::Time& time, const ros::Duration& period)
   publishActuatorState(time);
 }
 
+void RmRobotHW::shutdown()
+{
+  for (auto* bus : can_buses_)
+  {
+    for (int i = 0; i < 10; ++i)
+    {
+      bus->writeZero();
+      ros::Duration(0.001).sleep();
+    }
+  }
+}
+
 void RmRobotHW::setCanBusThreadPriority(int thread_priority)
 {
   thread_priority_ = thread_priority;

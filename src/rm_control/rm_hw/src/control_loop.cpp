@@ -127,5 +127,9 @@ RmRobotHWLoop::~RmRobotHWLoop()
   loop_running_ = false;
   if (loop_thread_.joinable())
     loop_thread_.join();
+
+  // 控制线程已停，主动发一小段全零帧再关闭 CAN
+  if (hardware_interface_)
+    hardware_interface_->shutdown();
 }
 }  // namespace rm_hw
