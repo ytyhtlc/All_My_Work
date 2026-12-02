@@ -15,6 +15,7 @@ set(HERO_PKG
         geometry_msgs
         pluginlib
         control_toolbox
+        sensor_msgs
         std_msgs
         nav_msgs
         tf2

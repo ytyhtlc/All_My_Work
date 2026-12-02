@@ -1,0 +1,45 @@
+<launch>
+    <arg name="rviz" default="false"/>
+    <arg name="teleop" default="true"/>
+
+
+    <include file="$(find rm_hw)/launch/rm_hw.launch">
+        <arg name="robot_type" value="hero"/>
+        <arg name="debug" value="false"/>
+        <arg name="load_chassis" value="true"/>
+        <arg name="load_gimbal" value="false"/>
+        <arg name="load_shooter" value="false"/>
+        <arg name="load_arm" value="false"/>
+    </include>
+
+    <rosparam file="$(find hero_chassis_controller)/config/controllers.yaml"
+              command="load"/>
+
+    <node name="controller_spawner"
+          pkg="controller_manager"
+          type="spawner"
+          respawn="false"
+          output="screen"
+          args="controller/joint_state_controller
+                controller/hero_chassis_controller"/>
+
+    <node name="robot_state_publisher"
+          pkg="robot_state_publisher"
+          type="robot_state_publisher"
+          output="screen">
+        <param name="publish_frequency" value="50.0"/>
+    </node>
+
+    <node if="$(arg teleop)"
+          name="wasd_teleop"
+          pkg="hero_chassis_controller"
+          type="wasd_teleop"
+          output="screen"/>
+
+    <node if="$(arg rviz)"
+          name="rviz"
+          pkg="rviz"
+          type="rviz"
+          args="-d $(find rm_description_for_task)/rviz/hero_chassis_controller_model.rviz"/>
+
+</launch>

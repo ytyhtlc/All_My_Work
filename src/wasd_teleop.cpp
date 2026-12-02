@@ -9,8 +9,11 @@
 
 #include <geometry_msgs/Twist.h>
 #include <ros/ros.h>
+#include <sensor_msgs/JointState.h>
 #include <std_msgs/Bool.h>
+#include <std_msgs/Float64.h>
 
+#include <mutex>
 #include <string>
 
 namespace {
@@ -57,11 +60,53 @@ int main(int argc, char **argv) {
   const KeyCode kc_d = XKeysymToKeycode(dpy, XK_d);
   const KeyCode kc_q = XKeysymToKeycode(dpy, XK_q);
   const KeyCode kc_e = XKeysymToKeycode(dpy, XK_e);
+  const KeyCode kc_r = XKeysymToKeycode(dpy, XK_r);
+  const KeyCode kc_f = XKeysymToKeycode(dpy, XK_f);
   const KeyCode kc_tab = XKeysymToKeycode(dpy, XK_Tab);
+
+  std::string teleop_mode;
+  pnh.param("mode", teleop_mode, std::string("twist"));
+  if (teleop_mode != "twist" && teleop_mode != "position") {
+    ROS_ERROR("wasd_teleop: mode must be 'twist' or 'position'");
+    XCloseDisplay(dpy);
+    return 1;
+  }
+  const bool position_mode = teleop_mode == "position";
 
   ros::Publisher cmd_pub = nh.advertise<geometry_msgs::Twist>("/cmd_vel", 1);
   ros::Publisher mode_pub =
       nh.advertise<std_msgs::Bool>("/chassis_use_global_vel", 1, true);
+
+  std::string position_command_topic =
+      "/controller/single_joint_position_controller/command";
+  std::string position_joint = "left_front_wheel_joint";
+  double position_step = 0.1;
+  nh.param("/keyboard_teleop/position_command_topic", position_command_topic,
+           position_command_topic);
+  nh.param("/keyboard_teleop/position_joint", position_joint, position_joint);
+  nh.param("/keyboard_teleop/position_step", position_step, position_step);
+  ros::Publisher position_pub =
+      nh.advertise<std_msgs::Float64>(position_command_topic, 1);
+
+  std::mutex target_mutex;
+  double position_target = 0.0;
+  bool position_target_ready = false;
+  ros::Subscriber joint_sub = nh.subscribe<sensor_msgs::JointState>(
+      "/joint_states", 1,
+      [&](const sensor_msgs::JointState::ConstPtr &msg) {
+        std::lock_guard<std::mutex> lock(target_mutex);
+        if (position_target_ready) {
+          return;
+        }
+        for (size_t i = 0; i < msg->name.size() && i < msg->position.size();
+             ++i) {
+          if (msg->name[i] == position_joint) {
+            position_target = msg->position[i];
+            position_target_ready = true;
+            break;
+          }
+        }
+      });
 
   bool use_global = false;
   nh.param("/controller/hero_chassis_controller/use_global_vel", use_global,
@@ -77,11 +122,17 @@ int main(int argc, char **argv) {
   bool ign_w = false, ign_s = false, ign_a = false, ign_d = false,
        ign_q = false, ign_e = false;
   bool tab_prev = false;
+  bool r_prev = false, f_prev = false;
   bool was_moving = false;
 
   ros::Rate rate(50.0);
-  ROS_INFO("wasd_teleop: W/S A/D Q/E move, Tab toggle frame (start %s)",
-           use_global ? "GLOBAL/odom" : "CHASSIS/base_link");
+  if (position_mode) {
+    ROS_INFO("wasd_teleop: position mode, R +%.3f rad, F -%.3f rad, joint %s",
+             position_step, position_step, position_joint.c_str());
+  } else {
+    ROS_INFO("wasd_teleop: W/S A/D Q/E move, Tab toggle frame (start %s)",
+             use_global ? "GLOBAL/odom" : "CHASSIS/base_link");
+  }
 
   while (ros::ok()) {
     char keys[32] = {0};
@@ -93,7 +144,30 @@ int main(int argc, char **argv) {
     const bool raw_d = keyDown(keys, kc_d);
     const bool raw_q = keyDown(keys, kc_q);
     const bool raw_e = keyDown(keys, kc_e);
+    const bool raw_r = keyDown(keys, kc_r);
+    const bool raw_f = keyDown(keys, kc_f);
     const bool raw_tab = keyDown(keys, kc_tab);
+
+    if (position_mode) {
+      if ((raw_r && !r_prev) || (raw_f && !f_prev)) {
+        std::lock_guard<std::mutex> lock(target_mutex);
+        if (position_target_ready) {
+          position_target += raw_r && !r_prev ? position_step : -position_step;
+          std_msgs::Float64 msg;
+          msg.data = position_target;
+          position_pub.publish(msg);
+          ROS_INFO("wasd_teleop: target position %.4f rad", position_target);
+        } else {
+          ROS_WARN_THROTTLE(1.0, "wasd_teleop: waiting for joint state %s",
+                            position_joint.c_str());
+        }
+      }
+      r_prev = raw_r;
+      f_prev = raw_f;
+      ros::spinOnce();
+      rate.sleep();
+      continue;
+    }
 
     if (!raw_w) {
       ign_w = false;
