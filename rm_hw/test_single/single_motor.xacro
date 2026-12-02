@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<robot name="single_motor_test" xmlns:xacro="http://www.ros.org/wiki/xacro">
+    <xacro:arg name="mechanical_reduction" default="19.2032"/>
+
+    <link name="base_link"/>
+    <link name="test_wheel"/>
+
+    <joint name="test_wheel_joint" type="continuous">
+        <parent link="base_link"/>
+        <child link="test_wheel"/>
+        <axis xyz="0 1 0"/>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <limit effort="5.0" velocity="40.0"/>
+    </joint>
+
+    <transmission name="test_wheel_transmission">
+        <type>transmission_interface/SimpleTransmission</type>
+        <actuator name="test_wheel_motor">
+            <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+            <mechanicalReduction>$(arg mechanical_reduction)</mechanicalReduction>
+        </actuator>
+        <joint name="test_wheel_joint">
+            <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+        </joint>
+    </transmission>
+</robot>
