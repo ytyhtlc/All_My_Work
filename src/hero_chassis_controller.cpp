@@ -2,6 +2,7 @@
 
 #include <boost/bind.hpp>
 #include <pluginlib/class_list_macros.hpp>
+#include <mutex>
 
 namespace hero_chassis_controller {
 
@@ -77,30 +78,49 @@ void HeroChassisController::starting(const ros::Time &time) {
   pid_br_.reset();
   pid_bl_.reset();
   // 每次控制器running时都从原点开始
-  x_ = 0.0;
-  y_ = 0.0;
-  th_ = 0.0;
+  {
+    std::lock_guard<std::mutex> lock(cmd_mutex_);
+    x_ = 0.0;
+    y_ = 0.0;
+    th_ = 0.0;
+    vx_ = 0.0;
+    vy_ = 0.0;
+    wz_ = 0.0;
+    cmd_last_time_ = ros::Time(0);
+  }
+
 
   vx_filt_ = 0.0;
   vy_filt_ = 0.0;
   wz_filt_ = 0.0;
-  cmd_last_time_ = ros::Time(0);
+
 }
 
 // 接收底盘速度消息回调
 void HeroChassisController::cmdVelCallback(
     const geometry_msgs::Twist::ConstPtr &msg) {
-  vx_ = msg->linear.x;
-  vy_ = msg->linear.y;
-  wz_ = msg->angular.z;
+  const double vx = msg->linear.x;
+  const double vy = msg->linear.y;
+  const double wz = msg->angular.z;
 
-  cmd_last_time_ = ros::Time::now();
-  ROS_INFO_THROTTLE(1.0, "cmd_vel: vx=%.3f vy=%.3f wz=%.3f", vx_, vy_, wz_);
+  {
+    std::lock_guard<std::mutex> lock(cmd_mutex_);
+    vx_ = vx;
+    vy_ = vy;
+    wz_ = wz;
+    cmd_last_time_ = ros::Time::now();
+  }
+
+  ROS_INFO_THROTTLE(1.0, "cmd_vel: vx=%.3f vy=%.3f wz=%.3f", vx, vy, wz);
 }
 
 // 接收速度模式回调
 void HeroChassisController::modeCallback(const std_msgs::Bool::ConstPtr &msg) {
-  use_global_vel_ = msg->data;
+  {
+    std::lock_guard<std::mutex> lock(cmd_mutex_);
+    use_global_vel_ = msg->data;
+  }
+
 }
 
 // 斜坡限加速度，单位period只能变化特定速度
@@ -123,6 +143,21 @@ double HeroChassisController::slew(double current, double target, double acc,
   return target;
 }
 
+void HeroChassisController::dynReconfigCb(
+    hero_chassis_controller::HeroChassisConfig &config, uint32_t level) {
+  (void)level;
+  {
+    std::lock_guard<std::mutex> lock(cmd_mutex_);
+    max_vel_x_ = config.max_vel_x;
+    max_vel_y_ = config.max_vel_y;
+    max_vel_w_ = config.max_vel_w;
+    max_acc_x_ = config.max_acc_x;
+    max_acc_y_ = config.max_acc_y;
+    max_acc_w_ = config.max_acc_w;
+  }
+
+}
+
 void HeroChassisController::update(const ros::Time &time,
                                    const ros::Duration &period) {
   // 创建一些只读的信息量：底盘物理，4个轮实际角速度
@@ -134,26 +169,48 @@ void HeroChassisController::update(const ros::Time &time,
   const double wbl_real = back_left_joint_.getVelocity();
   const double wbr_real = back_right_joint_.getVelocity();
 
-  // 判断键盘发送超时并清0目标速度
-  if (cmd_last_time_.isZero() ||
-      (ros::Time::now() - cmd_last_time_).toSec() > 0.3) {
-    vx_ = 0.0;
-    vy_ = 0.0;
-    wz_ = 0.0;
+  //创建控制类成员的局部副本来接收共享变量
+  double vx, vy, wz;
+  ros::Time cmd_last_time;
+  bool use_global_vel;
+  double max_vel_x, max_vel_y, max_vel_w;
+  double max_acc_x, max_acc_y, max_acc_w;
+
+  {
+    std::lock_guard<std::mutex> lock(cmd_mutex_);
+    vx = vx_;
+    vy = vy_;
+    wz = wz_;
+    cmd_last_time = cmd_last_time_;
+    use_global_vel = use_global_vel_;
+    max_vel_x = max_vel_x_;
+    max_vel_y = max_vel_y_;
+    max_vel_w = max_vel_w_;
+    max_acc_x = max_acc_x_;
+    max_acc_y = max_acc_y_;
+    max_acc_w = max_acc_w_;
   }
 
-  vx_cmd_ = vx_;
-  vy_cmd_ = vy_;
-  wz_cmd_ = wz_;
+  // 判断键盘发送超时并清0目标速度
+  if (cmd_last_time.isZero() ||
+      (ros::Time::now() - cmd_last_time).toSec() > 0.3) {
+    vx = 0.0;
+    vy = 0.0;
+    wz = 0.0;
+  }
+
+  vx_cmd_ = vx;
+  vy_cmd_ = vy;
+  wz_cmd_ = wz;
 
   // 判断全局系还是底盘系并分解速度
 
-  if (use_global_vel_) {
+  if (use_global_vel) {
     geometry_msgs::Vector3Stamped vin, vout;
     vin.header.stamp = ros::Time(0);
     vin.header.frame_id = global_frame_;
-    vin.vector.x = vx_;
-    vin.vector.y = vy_;
+    vin.vector.x = vx;
+    vin.vector.y = vy;
     vin.vector.z = 0.0;
     try {
       vout = tf_buffer_.transform(vin, "base_link");
@@ -181,13 +238,13 @@ void HeroChassisController::update(const ros::Time &time,
   };
 
   // 得到限幅后的目标速度
-  vx_cmd_ = clamp_abs(vx_cmd_, max_vel_x_);
-  vy_cmd_ = clamp_abs(vy_cmd_, max_vel_y_);
-  wz_cmd_ = clamp_abs(wz_cmd_, max_vel_w_);
+  vx_cmd_ = clamp_abs(vx_cmd_, max_vel_x);
+  vy_cmd_ = clamp_abs(vy_cmd_, max_vel_y);
+  wz_cmd_ = clamp_abs(wz_cmd_, max_vel_w);
   // 得到斜坡限加速度后的目标速度
-  vx_filt_ = slew(vx_filt_, vx_cmd_, max_acc_x_, dt);
-  vy_filt_ = slew(vy_filt_, vy_cmd_, max_acc_y_, dt);
-  wz_filt_ = slew(wz_filt_, wz_cmd_, max_acc_w_, dt);
+  vx_filt_ = slew(vx_filt_, vx_cmd_, max_acc_x, dt);
+  vy_filt_ = slew(vy_filt_, vy_cmd_, max_acc_y, dt);
+  wz_filt_ = slew(wz_filt_, wz_cmd_, max_acc_w, dt);
 
 
   // 逆运动学IK解算+PID控制+base_link速度发布
@@ -279,16 +336,7 @@ void HeroChassisController::update(const ros::Time &time,
   tf_broadcaster_.sendTransform(tf_msg);
 }
 
-void HeroChassisController::dynReconfigCb(
-    hero_chassis_controller::HeroChassisConfig &config, uint32_t level) {
-  (void)level;
-  max_vel_x_ = config.max_vel_x;
-  max_vel_y_ = config.max_vel_y;
-  max_vel_w_ = config.max_vel_w;
-  max_acc_x_ = config.max_acc_x;
-  max_acc_y_ = config.max_acc_y;
-  max_acc_w_ = config.max_acc_w;
-}
+
 
 // 注册插件
 PLUGINLIB_EXPORT_CLASS(hero_chassis_controller::HeroChassisController,

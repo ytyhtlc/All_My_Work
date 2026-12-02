@@ -16,6 +16,7 @@
 #include <tf2_ros/transform_broadcaster.h>
 
 #include <cmath>
+#include <mutex>
 
 // 全局系
 #include <geometry_msgs/Vector3Stamped.h>
@@ -128,6 +129,8 @@ class HeroChassisController : public controller_interface::Controller<
   double vx_filt_{0.0};
   double vy_filt_{0.0};
   double wz_filt_{0.0};
+
+  std::mutex cmd_mutex_;
 };
 
 }  // namespace hero_chassis_controller
