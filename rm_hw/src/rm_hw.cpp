@@ -36,6 +36,7 @@
 //
 
 #include "rm_hw/control_loop.h"
+#include <exception>
 
 int main(int argc, char** argv)
 {
@@ -62,10 +63,15 @@ int main(int argc, char** argv)
     // Wait until shutdown signal received
     ros::waitForShutdown();
   }
-  catch (const ros::Exception& e)
+  catch (const std::exception& e)
   {
     ROS_FATAL_STREAM("Error in the hardware interface:\n"
                      << "\t" << e.what());
+    return 1;
+  }
+  catch (...)
+  {
+    ROS_FATAL("Unknown error in the hardware interface");
     return 1;
   }
 

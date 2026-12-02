@@ -35,6 +35,7 @@
 // Created by qiayuan on 12/30/20.
 //
 #include "rm_hw/control_loop.h"
+#include <stdexcept>
 
 namespace rm_hw
 {
@@ -60,7 +61,13 @@ RmRobotHWLoop::RmRobotHWLoop(ros::NodeHandle& nh, std::shared_ptr<RmRobotHW> har
   // 1. retrieve configuration from rosparam
   // 2. initialise the hardware and interface it with ros_control
   hardware_interface_->setCanBusThreadPriority(thread_priority);
-  hardware_interface_->init(nh, nh_p);
+
+  if (!hardware_interface_->init(nh, nh_p))
+  {
+    throw std::runtime_error(
+        "RmRobotHW::init() failed; check actuator coefficients, URDF, "
+        "transmission, joint limits and CAN configuration");
+  }
   // Create the controller manager
   controller_manager_.reset(new controller_manager::ControllerManager(hardware_interface_.get(), nh_));
 

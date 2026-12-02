@@ -1,16 +1,16 @@
 rm_hw:
   bus:
-    - can0
-    - can1
+    - vcan0
   loop_frequency: 1000
   cycle_time_error_threshold: 0.001
+  thread_priority: 10
 
   # Configurations of the actuators
   actuators:
     mit_joint_motor:
       bus: can1
-      id: 0x001
-      type: cheetah
+      id: 0x201
+      type: rm_3508
 
 controllers:
   robot_state_controller:

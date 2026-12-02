@@ -46,6 +46,7 @@
 namespace rm_hw
 {
 // Lots of ugly parse xml code...
+// not ugly,Can run the shit mountain is a good shit mountain(2026.12.2)
 
 bool RmRobotHW::parseActCoeffs(XmlRpc::XmlRpcValue& act_coeffs)
 {
