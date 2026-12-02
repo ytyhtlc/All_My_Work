@@ -1,0 +1,91 @@
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+    <xacro:include filename="$(find rm_description)/urdf/common/mecanum_wheel.urdf.xacro"/>
+
+    <!-- https://upload.wikimedia.org/wikipedia/commons/5/52/Wheelbase_and_Track.png -->
+    <xacro:property name="wheel_track" value="0.4"/>
+    <xacro:property name="wheel_base" value="0.4"/>
+    <xacro:property name="wheel_offset_z" value="-0.068374"/>
+
+    <xacro:macro name="chassis" params="roller_type">
+
+        <link name="base_link">
+            <inertial>
+                <mass value="10.34269"/>
+                <origin xyz="-0.003691 -0.001885 0.024404"/>
+                <inertia ixx="1.952E-01" ixy="-1.504E-03" ixz="5.871E-03" iyy="3.011E-01"
+                         iyz="-1.077E-03" izz="4.074E-01"/>
+            </inertial>
+            <visual>
+                <origin xyz="0 0 0" rpy="0 0 0"/>
+                <geometry>
+                    <mesh filename="package://rm_description/meshes/hero/base.stl" scale="0.001 .001 0.001"/>
+                </geometry>
+            </visual>
+            <collision>
+                <origin xyz="0 0 0" rpy="0 0 0"/>
+                <geometry>
+                    <mesh filename="package://rm_description/meshes/hero/base.stl" scale="0.001 0.001 0.001"/>
+                </geometry>
+            </collision>
+        </link>
+
+        <!-- Gazebo Classic ignores STL vertex color; this paints the chassis. -->
+        <gazebo reference="base_link">
+            <material>Gazebo/Red</material>
+        </gazebo>
+
+        <xacro:mecanum_wheel prefix="left_front" connected_to="base_link"
+                             wheel_x_offset="${wheel_track/2}" wheel_y_offset="${wheel_base/2}"
+                             wheel_z_offset="${wheel_offset_z}"
+                             reflect="1" roller_type="${roller_type}"
+                             max_effort="20" max_velocity="50"/>
+        <xacro:mecanum_wheel prefix="right_front" connected_to="base_link"
+                             wheel_x_offset="${wheel_track/2}" wheel_y_offset="${-wheel_base/2}"
+                             wheel_z_offset="${wheel_offset_z}"
+                             reflect="-1" roller_type="${roller_type}"
+                             max_effort="20" max_velocity="50"/>
+        <xacro:mecanum_wheel prefix="left_back" connected_to="base_link"
+                             wheel_x_offset="${-wheel_track/2}" wheel_y_offset="${wheel_base/2}"
+                             wheel_z_offset="${wheel_offset_z}"
+                             reflect="-1" roller_type="${roller_type}"
+                             max_effort="20" max_velocity="50"/>
+        <xacro:mecanum_wheel prefix="right_back" connected_to="base_link"
+                             wheel_x_offset="${-wheel_track/2}" wheel_y_offset="${-wheel_base/2}"
+                             wheel_z_offset="${wheel_offset_z}"
+                             reflect="1" roller_type="${roller_type}"
+                             max_effort="20" max_velocity="50"/>
+        <xacro:wheel_transmission prefix="left_front" mechanical_reduction="19.2032"/>
+        <xacro:wheel_transmission prefix="right_front" mechanical_reduction="-19.2032"/>
+        <xacro:wheel_transmission prefix="left_back" mechanical_reduction="19.2032"/>
+        <xacro:wheel_transmission prefix="right_back" mechanical_reduction="-19.2032"/>
+
+        <!-- fdir is the roller axis at the ground contact, expressed in base_link.
+             mu1 follows this axis; mu2 is the free roll direction. reflect=1 is y = -x. -->
+        <xacro:if value="${roller_type == 'simple'}">
+            <xacro:property name="roller_ax" value="${sqrt(2) / 2}"/>
+            <gazebo>
+                <plugin name="hero_mecanum_contact" filename="libmecanum_contact.so">
+                    <wheel>
+                        <link>left_front_wheel</link>
+                        <fdir>${roller_ax} ${-1 * roller_ax} 0</fdir>
+                    </wheel>
+                    <wheel>
+                        <link>right_front_wheel</link>
+                        <fdir>${roller_ax} ${roller_ax} 0</fdir>
+                    </wheel>
+                    <wheel>
+                        <link>left_back_wheel</link>
+                        <fdir>${roller_ax} ${roller_ax} 0</fdir>
+                    </wheel>
+                    <wheel>
+                        <link>right_back_wheel</link>
+                        <fdir>${roller_ax} ${-1 * roller_ax} 0</fdir>
+                    </wheel>
+                </plugin>
+            </gazebo>
+        </xacro:if>
+
+    </xacro:macro>
+
+</robot>
