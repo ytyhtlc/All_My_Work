@@ -1,0 +1,8 @@
+# Manually trigger the incident black box (Dashboard button, acceptance failure, operator).
+string source
+string reason
+---
+bool success
+string message
+string incident_id
+string path        # directory that will contain the incident once the post window has elapsed

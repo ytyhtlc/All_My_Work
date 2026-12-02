@@ -1,0 +1,15 @@
+<launch>
+    <!-- EKF 用 robot_localization 的二维 EKF 融合 /wheel_odom 和 /imu/data，生成统一局部状态。 -->
+    <node pkg="robot_localization"
+          type="ekf_localization_node"
+          name="ekf_local"
+          output="screen"
+          clear_params="true">
+        <!-- EKF 用节点私有 YAML 配置状态、输入和协方差权重。 -->
+        <rosparam command="load"
+                  file="$(find navigation)/param/ekf_local_params.yaml"/>
+
+        <!-- EKF 用 /odom 暴露融合里程计，并由 ekf_local 唯一广播 odom -> base_link。 -->
+        <remap from="odometry/filtered" to="/odom"/>
+    </node>
+</launch>

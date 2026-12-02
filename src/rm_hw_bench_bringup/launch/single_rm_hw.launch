@@ -1,0 +1,40 @@
+<launch>
+  <arg name="bus"/>
+  <arg name="motor_id" default="4"/>
+  <arg name="mechanical_reduction" default="19.2032"/>
+  <arg name="position_step" default="0.2"/>
+
+  <param name="robot_description"
+         command="$(find xacro)/xacro
+                  $(find rm_hw_bench_bringup)/urdf/single_motor_bench.urdf.xacro
+                  mechanical_reduction:=$(arg mechanical_reduction)"/>
+
+  <rosparam file="$(find rm_hw)/config/actuator_coefficient.yaml" command="load" ns="rm_hw"/>
+  <rosparam file="$(find rm_hw_bench_bringup)/config/single_rm_hw.yaml" command="load"/>
+  <rosparam file="$(find rm_hw_bench_bringup)/config/single_controller.yaml" command="load"/>
+
+  <rosparam param="/rm_hw/bus" subst_value="true">[$(arg bus)]</rosparam>
+  <rosparam param="/rm_hw/actuators/left_front_wheel_motor/bus" subst_value="true">$(arg bus)</rosparam>
+  <rosparam param="/rm_hw/actuators/left_front_wheel_motor/id"
+            subst_value="true">$(eval int(motor_id) + 0x200)</rosparam>
+
+  <param name="/keyboard_teleop/position_command_topic"
+         value="/controller/single_joint_position_controller/command"/>
+  <param name="/keyboard_teleop/position_joint" value="left_front_wheel_joint"/>
+  <param name="/keyboard_teleop/position_step" value="$(arg position_step)"/>
+
+  <node name="rm_hw" pkg="rm_hw" type="rm_hw" output="screen" required="true"/>
+
+  <node name="controller_spawner"
+        pkg="controller_manager"
+        type="spawner"
+        output="screen"
+        args="controller/joint_state_controller controller/single_joint_position_controller"/>
+
+  <node name="robot_state_publisher"
+        pkg="robot_state_publisher"
+        type="robot_state_publisher"
+        output="screen">
+    <param name="publish_frequency" value="50.0"/>
+  </node>
+</launch>

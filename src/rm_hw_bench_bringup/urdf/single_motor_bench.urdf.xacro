@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<robot name="single_motor_bench" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="mechanical_reduction" default="19.2032"/>
+
+  <link name="base_link"/>
+  <link name="left_front_wheel">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.076" length="0.05"/>
+      </geometry>
+    </visual>
+  </link>
+
+  <joint name="left_front_wheel_joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="left_front_wheel"/>
+    <axis xyz="0 1 0"/>
+    <origin xyz="0.25 0.25 0.076" rpy="0 0 0"/>
+    <limit effort="20.0" velocity="50.0"/>
+  </joint>
+
+  <transmission name="left_front_wheel_transmission">
+    <type>transmission_interface/SimpleTransmission</type>
+    <actuator name="left_front_wheel_motor">
+      <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+      <mechanicalReduction>$(arg mechanical_reduction)</mechanicalReduction>
+    </actuator>
+    <joint name="left_front_wheel_joint">
+      <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+    </joint>
+  </transmission>
+</robot>

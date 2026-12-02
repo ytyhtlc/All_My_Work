@@ -1,0 +1,24 @@
+# Build and runtime outputs
+build/
+devel/
+install/
+logs/
+build-backup/
+devel-backup/
+.ros/
+
+# Editor and temporary files
+.idea/
+.tmp
+*.swp
+*.swo
+cmake-build-*/
+
+# Python generated files
+*.pyc
+__pycache__/
+
+# Generated bench outputs
+artifacts/recordings/
+artifacts/incidents/
+artifacts/acceptance/

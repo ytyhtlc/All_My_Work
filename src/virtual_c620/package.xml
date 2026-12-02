@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>virtual_c620</name>
+  <version>0.1.0</version>
+  <description>SIMULATION ONLY: four virtual C620/M3508 drives on a SocketCAN vcan interface, with fault injection.</description>
+  <maintainer email="2129274677@qq.com">lichen</maintainer>
+  <license>BSD</license>
+
+  <buildtool_depend>catkin</buildtool_depend>
+  <exec_depend>rospy</exec_depend>
+  <exec_depend>c620_bench_msgs</exec_depend>
+  <test_depend>rosunit</test_depend>
+</package>

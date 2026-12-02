@@ -1,0 +1,4 @@
+rm_hw_bench_bringup
+/home/lichen/DX_test/catkin_test/devel/.private/rm_hw_bench_bringup/share/rm_hw_bench_bringup/cmake/rm_hw_bench_bringupConfig-version.cmake /home/lichen/DX_test/catkin_test/devel/share/rm_hw_bench_bringup/cmake/rm_hw_bench_bringupConfig-version.cmake
+/home/lichen/DX_test/catkin_test/devel/.private/rm_hw_bench_bringup/share/rm_hw_bench_bringup/cmake/rm_hw_bench_bringupConfig.cmake /home/lichen/DX_test/catkin_test/devel/share/rm_hw_bench_bringup/cmake/rm_hw_bench_bringupConfig.cmake
+/home/lichen/DX_test/catkin_test/devel/.private/rm_hw_bench_bringup/lib/pkgconfig/rm_hw_bench_bringup.pc /home/lichen/DX_test/catkin_test/devel/lib/pkgconfig/rm_hw_bench_bringup.pc

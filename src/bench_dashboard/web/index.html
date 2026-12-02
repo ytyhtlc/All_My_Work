@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>C620 / rm_hw Bench</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header id="topbar">
+    <div class="brand">
+      <div class="title">C620 / rm_hw Bench</div>
+      <div class="subtitle">SocketCAN · rm_hw · virtual C620 · 非 HIL</div>
+    </div>
+    <div id="mode-badge" class="badge mode">—</div>
+    <div class="kv"><span>CAN</span><b id="can-if">—</b><i id="can-link" class="dot"></i></div>
+    <div class="kv"><span>控制状态</span><b id="state" class="state">—</b></div>
+    <div class="kv"><span>安全配置</span><b id="profile">—</b></div>
+    <div class="kv"><span>黑匣子</span><b id="bb-top">—</b></div>
+    <div class="kv grow"><span>故障码</span><b id="faults">—</b></div>
+    <div class="kv"><span>数据源</span><b id="conn">连接中…</b></div>
+    <button id="btn-estop" class="estop" title="一键急停：所有电机命令立即清零并锁存">急停 E-STOP</button>
+    <button id="btn-reset" class="reset" title="需二次确认；条件不满足会被硬件节点拒绝">复位故障</button>
+  </header>
+
+  <div id="stale-banner" class="banner hidden"></div>
+
+  <main>
+    <section id="wheels" class="wheels"></section>
+
+    <section class="panel info">
+      <h2>底盘与安全</h2>
+      <div class="grid2">
+        <div>cmd_vel x / y / w</div><div id="cmd">—</div>
+        <div>命令新鲜度</div><div id="cmd-age">—</div>
+        <div>控制器</div><div id="ctrl">—</div>
+        <div>复位确认剩余</div><div id="confirm">—</div>
+        <div>最近故障原因</div><div id="reason" class="reason">—</div>
+        <div>检测 → 零命令</div><div id="latency">—</div>
+        <div>警告</div><div id="warnings" class="reason">—</div>
+      </div>
+    </section>
+
+    <section class="panel can">
+      <h2>CAN 总线</h2>
+      <div class="grid2">
+        <div>发送 / 接收帧率</div><div id="rates">—</div>
+        <div>发送 / 接收总数</div><div id="counts">—</div>
+        <div>发送错误</div><div id="txerr">—</div>
+        <div>无效帧 / 未知 ID</div><div id="badframes">—</div>
+        <div>最近发送</div><div id="lasttx" class="mono">—</div>
+        <div>最近接收</div><div id="lastrx" class="mono">—</div>
+        <div>控制环</div><div id="loop">—</div>
+      </div>
+    </section>
+
+    <section class="panel rmhw-panel">
+      <h2>rm_hw / CAN 原始数据与 PID 参数</h2>
+      <div class="grid2">
+        <div>数据源</div><div id="hw-source">—</div>
+        <div>CAN 监听</div><div id="can-monitor-state">—</div>
+        <div>0x200 命令</div><div id="can-command-summary" class="mono">—</div>
+      </div>
+      <h3>ActuatorState</h3>
+      <table id="actuator-table"></table>
+      <h3>0x200 控制帧</h3>
+      <table id="can-command-table"></table>
+      <h3>0x201～0x208 反馈帧</h3>
+      <table id="can-feedback-table"></table>
+      <h3>当前 PID 参数</h3>
+      <p class="hint">这里只读参数服务器。在线修改请使用 <code>rqt_reconfigure</code>；直接改参数服务器不保证正在运行的 PID 立即更新。</p>
+      <table id="pid-table"></table>
+    </section>
+
+    <section class="panel charts">
+      <h2>曲线（最近 20 s）</h2>
+      <div class="legend" id="legend"></div>
+      <div class="chart-title">轮速 rad/s：实线=实际（/joint_states） 虚线=目标（控制器 IK）</div>
+      <canvas id="chart-vel" height="190"></canvas>
+      <div class="chart-title">命令电流 raw（实际写入 0x200 的值）</div>
+      <canvas id="chart-cmd" height="140"></canvas>
+      <div class="chart-title">反馈年龄 ms（红线 = feedback_timeout 100 ms）</div>
+      <canvas id="chart-age" height="120"></canvas>
+    </section>
+
+    <section class="panel inject">
+      <h2>故障注入 <span class="simonly">仅模拟 SIMULATION ONLY</span></h2>
+      <p class="hint">请求经 <code>/bench/fault</code> 发给 virtual_c620；硬件节点的安全门控独立判断，注入无法绕过它。</p>
+      <div class="row">
+        <select id="fault-type">
+          <option value="motor_offline">motor_offline 单电机掉线</option>
+          <option value="all_feedback_lost">all_feedback_lost 全部反馈丢失</option>
+          <option value="command_ignore">command_ignore 忽略命令</option>
+          <option value="bad_frame">bad_frame 非法 DLC</option>
+          <option value="overcurrent">overcurrent 过流</option>
+          <option value="overtemp">overtemp 过温</option>
+          <option value="reverse_feedback">reverse_feedback 反馈反向</option>
+          <option value="stall">stall 堵转</option>
+          <option value="load_torque">load_torque 重载(N·m)</option>
+          <option value="rpm_noise">rpm_noise 转速噪声(±rpm)</option>
+          <option value="random_dropout">random_dropout 随机丢帧(p)</option>
+          <option value="timing_jitter">timing_jitter 时延抖动(ms)</option>
+        </select>
+        <select id="fault-motor">
+          <option value="1">电机 1 FL</option>
+          <option value="2">电机 2 FR</option>
+          <option value="3">电机 3 BL</option>
+          <option value="4">电机 4 BR</option>
+        </select>
+        <input id="fault-value" type="number" step="0.05" value="0.3" title="random_dropout 概率或 timing_jitter 毫秒">
+      </div>
+      <div class="row">
+        <button id="btn-inject" class="warn">注入</button>
+        <button id="btn-clear-one">清除此项</button>
+        <button id="btn-clear-all">清除全部</button>
+        <button id="btn-test-fault" title="/bench/test_fault：在硬件节点直接锁存 TEST_FAULT">测试故障</button>
+      </div>
+      <div class="grid2">
+        <div>当前注入</div><div id="injected" class="reason">—</div>
+      </div>
+      <h3>虚拟电机内部真值（只用于对照，不进入 RobotHW）</h3>
+      <table id="virtual-table"></table>
+    </section>
+
+    <section class="panel policy">
+      <h2>安全策略（运动合理性）</h2>
+      <div class="row">
+        <select id="profile-select">
+          <option value="simulation">simulation</option>
+          <option value="commissioning">commissioning</option>
+          <option value="operational">operational</option>
+        </select>
+        <button id="btn-profile" title="/bench/set_safety_profile：ENABLED 或 /cmd_vel 新鲜时会被拒绝">切换配置</button>
+      </div>
+      <div class="grid2">
+        <div>当前动作</div><div id="policy-actions" class="mono">—</div>
+        <div>策略停机</div><div id="policy-inhibit">—</div>
+      </div>
+      <table id="policy-table"></table>
+    </section>
+
+    <section class="panel metrics">
+      <h2>性能指标 <span id="metrics-age" class="hint">—</span></h2>
+      <p class="hint">节点内 CLOCK_MONOTONIC 差值，10 s 窗口；阈值是仿真起点，不是实车指标。悬停看语义。</p>
+      <table id="metrics-table"></table>
+    </section>
+
+    <section class="panel blackbox">
+      <h2>事故黑匣子 <span id="bb-age" class="hint">—</span></h2>
+      <div class="grid2">
+        <div>缓冲</div><div id="bb-buffer">—</div>
+        <div>采集</div><div id="bb-capture">—</div>
+        <div>计数</div><div id="bb-counts">—</div>
+        <div>目录</div><div id="bb-root" class="mono">—</div>
+        <div>错误</div><div id="bb-error" class="reason">—</div>
+      </div>
+      <div class="row"><button id="btn-dump">手动保存事故</button>
+        <span class="hint">独立进程；Dashboard 关闭不影响记录</span></div>
+      <table id="incident-table"></table>
+    </section>
+
+    <section class="panel doctor">
+      <h2>CAN Doctor <span class="hint">只读</span></h2>
+      <div class="row"><button id="btn-doctor">运行只读诊断</button><span id="doctor-head" class="hint">—</span></div>
+      <ol id="doctor-findings"></ol>
+      <h3>真实 CAN 上线顺序</h3>
+      <ol id="online-seq"></ol>
+    </section>
+
+    <section class="panel scenario">
+      <h2>验收场景 <span class="simonly">仅模拟 SIMULATION ONLY</span></h2>
+      <div class="row" id="scenario-groups"></div>
+      <div class="row">
+        <label class="hint">soak 分钟 <input id="soak-min" type="number" value="10" min="1" step="1"></label>
+        <button id="btn-scenario" class="warn">开始</button>
+        <button id="btn-scenario-stop">停止</button>
+      </div>
+      <div class="progress"><div id="scenario-bar"></div></div>
+      <div id="scenario-state" class="hint">—</div>
+      <table id="runs-table"></table>
+    </section>
+
+    <section class="panel log">
+      <h2>记录与事件</h2>
+      <div class="row">
+        <button id="btn-rec">开始记录</button>
+        <span id="rec-state" class="hint">rosbag + candump 日志</span>
+      </div>
+      <ol id="events"></ol>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

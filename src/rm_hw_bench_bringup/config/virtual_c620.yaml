@@ -1,0 +1,32 @@
+# Four virtual C620/M3508 drives. The launch file narrows motor_ids for position mode.
+feedback_rate_hz: 200
+physics_substeps: 5
+command_id: 0x200
+command_id_ext: 0x1FF
+feedback_id_base: 0x200
+status_publish_rate_hz: 20
+injection_enabled: true
+random_seed: 20261117
+
+motor_ids: [1, 2, 3, 4]
+mount_signs: [1, -1, 1, -1]
+
+model:
+  gear_ratio: 19.203
+  torque_constant: 0.3
+  current_raw_per_amp: 819.2
+  max_current_a: 20.0
+  current_tau_s: 0.001
+  inertia: 0.03
+  viscous_damping: 0.02
+  coulomb_friction: 0.05
+  max_rotor_rpm: 9000
+  max_output_accel: 200.0
+  ambient_c: 30.0
+  heat_coeff: 0.005
+  thermal_tau_s: 300.0
+  command_watchdog_s: 0.1
+  fault_overcurrent_a: 18.0
+  fault_overtemp_c: 100.0
+  fault_heat_rate: 25.0
+  fault_cool_rate: 10.0

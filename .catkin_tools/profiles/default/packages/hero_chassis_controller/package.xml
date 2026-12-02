@@ -1,0 +1,44 @@
+<?xml version="1.0"?>
+<package format="2">
+    <name>hero_chassis_controller</name>
+    <version>0.1.0</version>
+
+    <description>麦克纳姆轮底盘控制器：接收 /cmd_vel，逆运动学得到四轮转速，四个 PID 出力矩，正运动学发布 /odom 和 odom 到 base_link。</description>
+
+    <maintainer email="2129274677@qq.com">lichen</maintainer>
+    <license>BSD</license>
+    <author email="2129274677@qq.com">lichen</author>
+
+
+    <!-- buildtool_depend: dependencies of the build process -->
+    <buildtool_depend>catkin</buildtool_depend>
+
+    <!-- build_depend: dependencies only used in source files -->
+
+    <!-- depend: build, export, and execution dependency -->
+    <depend>roscpp</depend>
+    <depend>roslint</depend>
+    <depend>geometry_msgs</depend>
+    <depend>controller_interface</depend>
+    <depend>hardware_interface</depend>
+    <depend>pluginlib</depend>
+    <depend>rm_description_for_task</depend>
+    <depend>control_toolbox</depend>
+    <depend>sensor_msgs</depend>
+    <depend>std_msgs</depend>
+
+    <depend>nav_msgs</depend>
+    <depend>tf2</depend>
+    <depend>tf2_ros</depend>
+    <depend>tf2_geometry_msgs</depend>
+    <!--速度和加速度限幅的 rqt 动态调参（HeroChassis.cfg），不是轮子 PID-->
+    <depend>dynamic_reconfigure</depend>
+
+    <!-- 给pluginlib看插件：控制器类的声明的路径 -->
+    <export>
+        <controller_interface plugin="${prefix}/hero_chassis_controller_plugins.xml"/>
+
+    </export>
+
+</package>
+

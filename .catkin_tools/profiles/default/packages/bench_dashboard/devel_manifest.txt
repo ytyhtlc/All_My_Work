@@ -1,0 +1,5 @@
+bench_dashboard
+/home/lichen/DX_test/catkin_test/devel/.private/bench_dashboard/share/bench_dashboard/cmake/bench_dashboardConfig-version.cmake /home/lichen/DX_test/catkin_test/devel/share/bench_dashboard/cmake/bench_dashboardConfig-version.cmake
+/home/lichen/DX_test/catkin_test/devel/.private/bench_dashboard/share/bench_dashboard/cmake/bench_dashboardConfig.cmake /home/lichen/DX_test/catkin_test/devel/share/bench_dashboard/cmake/bench_dashboardConfig.cmake
+/home/lichen/DX_test/catkin_test/devel/.private/bench_dashboard/lib/pkgconfig/bench_dashboard.pc /home/lichen/DX_test/catkin_test/devel/lib/pkgconfig/bench_dashboard.pc
+/home/lichen/DX_test/catkin_test/devel/.private/bench_dashboard/lib/bench_dashboard/bench_dashboard_node.py /home/lichen/DX_test/catkin_test/devel/lib/bench_dashboard/bench_dashboard_node.py

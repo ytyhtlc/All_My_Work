@@ -1,0 +1,7 @@
+# Switch the motion-plausibility safety profile at runtime. Refused while ENABLED or while a
+# non-zero /cmd_vel is fresh.
+string profile     # simulation | commissioning | operational
+---
+bool success
+string message
+string active_profile

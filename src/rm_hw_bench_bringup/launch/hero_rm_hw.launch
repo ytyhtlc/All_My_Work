@@ -1,0 +1,38 @@
+<launch>
+  <arg name="bus"/>
+
+  <param name="robot_description"
+         command="$(find xacro)/xacro
+                  $(find rm_description)/urdf/hero/hero.urdf.xacro
+                  load_chassis:=true
+                  load_gimbal:=false
+                  load_shooter:=false
+                  load_arm:=false
+                  use_simulation:=false
+                  roller_type:=none"/>
+
+  <rosparam file="$(find rm_hw)/config/actuator_coefficient.yaml" command="load" ns="rm_hw"/>
+  <rosparam file="$(find rm_hw)/config/hero.yaml" command="load"/>
+  <rosparam file="$(find hero_chassis_controller)/config/controllers.yaml" command="load"/>
+
+  <rosparam param="/rm_hw/bus" subst_value="true">[$(arg bus)]</rosparam>
+  <rosparam param="/rm_hw/actuators/left_front_wheel_motor/bus" subst_value="true">$(arg bus)</rosparam>
+  <rosparam param="/rm_hw/actuators/right_front_wheel_motor/bus" subst_value="true">$(arg bus)</rosparam>
+  <rosparam param="/rm_hw/actuators/left_back_wheel_motor/bus" subst_value="true">$(arg bus)</rosparam>
+  <rosparam param="/rm_hw/actuators/right_back_wheel_motor/bus" subst_value="true">$(arg bus)</rosparam>
+
+  <node name="rm_hw" pkg="rm_hw" type="rm_hw" output="screen" required="true"/>
+
+  <node name="controller_spawner"
+        pkg="controller_manager"
+        type="spawner"
+        output="screen"
+        args="controller/joint_state_controller controller/hero_chassis_controller"/>
+
+  <node name="robot_state_publisher"
+        pkg="robot_state_publisher"
+        type="robot_state_publisher"
+        output="screen">
+    <param name="publish_frequency" value="50.0"/>
+  </node>
+</launch>

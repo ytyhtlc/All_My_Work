@@ -1,0 +1,36 @@
+controller:
+  joint_state_controller:
+    type: joint_state_controller/JointStateController
+    publish_rate: 50
+
+  single_joint_position_controller:
+    type: hero_chassis_controller/SingleJointPositionController
+    joint: left_front_wheel_joint
+    wrap_position_error: true
+    position_deadband: 0.02
+    velocity_deadband: 0.02
+    friction_feedforward: 0.40
+    friction_feedforward_scale: 0.10
+    friction_feedforward_on_error: 0.05
+    friction_feedforward_off_error: 0.02
+    friction_feedforward_decel_scale: 0.5
+    target_velocity_accel_limit: 3.0
+
+    position_pid:
+      p: 1.3
+      i: 0.0
+      d: 0.0
+      i_clamp: 0.0
+      antiwindup: true
+
+    velocity_pid:
+      p: 0.1
+      i: 1.8
+      d: 0.0
+      i_clamp: 1.0
+      antiwindup: true
+
+keyboard_teleop:
+  position_command_topic: /controller/single_joint_position_controller/command
+  position_joint: left_front_wheel_joint
+  position_step: 0.2

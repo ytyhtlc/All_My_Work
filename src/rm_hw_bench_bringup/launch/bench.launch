@@ -1,0 +1,77 @@
+<launch>
+  <arg name="mode" default="virtual"/>
+  <arg name="bus" default="$(eval 'vcan0' if mode == 'virtual' else 'can0')"/>
+  <arg name="controller" default="hero"/>
+  <arg name="motor_id" default="4"/>
+  <arg name="mechanical_reduction" default="19.2032"/>
+  <arg name="position_step" default="0.2"/>
+  <arg name="teleop" default="true"/>
+  <arg name="dashboard" default="true"/>
+  <arg name="dashboard_port" default="8620"/>
+  <arg name="rviz" default="false"/>
+  <arg name="record" default="false"/>
+  <arg name="record_dir" default="$(find rm_hw_bench_bringup)/../../artifacts/recordings"/>
+
+  <param name="/bench/mode" value="$(eval 'simulation' if mode == 'virtual' else 'real')"/>
+
+  <group if="$(eval controller == 'hero')">
+    <include file="$(find rm_hw_bench_bringup)/launch/hero_rm_hw.launch">
+      <arg name="bus" value="$(arg bus)"/>
+    </include>
+  </group>
+  <group if="$(eval controller == 'position')">
+    <include file="$(find rm_hw_bench_bringup)/launch/single_rm_hw.launch">
+      <arg name="bus" value="$(arg bus)"/>
+      <arg name="motor_id" value="$(arg motor_id)"/>
+      <arg name="mechanical_reduction" value="$(arg mechanical_reduction)"/>
+      <arg name="position_step" value="$(arg position_step)"/>
+    </include>
+  </group>
+
+  <node if="$(eval mode == 'virtual')"
+        name="virtual_c620"
+        pkg="virtual_c620"
+        type="virtual_c620_node.py"
+        output="screen">
+    <rosparam file="$(find rm_hw_bench_bringup)/config/virtual_c620.yaml" command="load"/>
+    <param name="can_interface" value="$(arg bus)"/>
+    <rosparam if="$(eval controller == 'hero')" param="motor_ids">[1, 2, 3, 4]</rosparam>
+    <rosparam if="$(eval controller == 'hero')" param="mount_signs">[1, -1, 1, -1]</rosparam>
+    <rosparam if="$(eval controller == 'position')" param="motor_ids"
+              subst_value="true">[$(arg motor_id)]</rosparam>
+    <rosparam if="$(eval controller == 'position')" param="mount_signs">[1]</rosparam>
+  </node>
+
+  <node if="$(arg dashboard)"
+        name="bench_dashboard"
+        pkg="bench_dashboard"
+        type="bench_dashboard_node.py"
+        output="screen"
+        respawn="true"
+        respawn_delay="1.0">
+    <param name="port" value="$(arg dashboard_port)"/>
+    <param name="can_interface" value="$(arg bus)"/>
+    <param name="record_dir" value="$(arg record_dir)"/>
+    <param name="workspace_root" value="$(find rm_hw_bench_bringup)/../.."/>
+  </node>
+
+  <node if="$(arg teleop)"
+        name="wasd_teleop"
+        pkg="hero_chassis_controller"
+        type="wasd_teleop"
+        output="screen">
+    <param name="mode" value="$(eval 'position' if controller == 'position' else 'twist')"/>
+  </node>
+
+  <node if="$(arg rviz)"
+        name="rviz"
+        pkg="rviz"
+        type="rviz"
+        args="-d $(find rm_description_for_task)/rviz/hero_chassis_controller_model.rviz"/>
+
+  <node if="$(arg record)"
+        name="bench_rosbag"
+        pkg="rosbag"
+        type="record"
+        args="-o $(arg record_dir)/bench /joint_states /actuator_states /cmd_vel /odom /virtual_c620/status /controller/single_joint_position_controller/position_error /controller/single_joint_position_controller/target_velocity /controller/single_joint_position_controller/effort_command"/>
+</launch>

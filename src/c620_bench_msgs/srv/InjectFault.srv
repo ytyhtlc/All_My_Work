@@ -1,0 +1,14 @@
+# Simulation-only fault injection served by virtual_c620_node on /bench/fault.
+# fault: none | motor_offline | all_feedback_lost | command_ignore | bad_frame |
+#        overcurrent | overtemp | reverse_feedback | stall | load_torque | rpm_noise |
+#        random_dropout | timing_jitter
+# fault "none" with enable=false clears every fault.
+string fault
+uint8 motor_id       # 1..8 for per-motor faults, ignored otherwise
+float64 value        # random_dropout: probability; timing_jitter: max delay ms;
+                     # load_torque: N*m opposing motion; rpm_noise: +-rpm amplitude
+bool enable          # true = inject, false = clear this fault
+---
+bool success
+string message
+string[] active_faults

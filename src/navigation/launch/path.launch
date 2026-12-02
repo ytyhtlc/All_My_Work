@@ -1,0 +1,21 @@
+
+    <launch>
+        <!-- EKF 用 ekf_local 生成融合 /odom 和唯一 odom -> base_link，导航节点统一消费该局部定位。 -->
+        <include file="$(find navigation)/launch/ekf_local.launch"/>
+
+        <!-- 启动move_base节点 -->
+        <node pkg="move_base" type="move_base" respawn="false" name="move_base" output="screen" clear_params="true">
+            <!-- 模式控制 用 /cmd_vel_nav 隔离自动速度并交给模式管理器 -->
+            <remap from="cmd_vel" to="/cmd_vel_nav"/>
+
+            <rosparam file="$(find navigation)/param/costmap_common_params.yaml" command="load" ns="global_costmap" />
+            <rosparam file="$(find navigation)/param/costmap_common_params.yaml" command="load" ns="local_costmap" />
+            <rosparam file="$(find navigation)/param/local_costmap_params.yaml" command="load" />
+            <rosparam file="$(find navigation)/param/global_costmap_params.yaml" command="load" />
+            <rosparam file="$(find navigation)/param/move_base_params.yaml" command="load" />
+            <rosparam file="$(find navigation)/param/base_local_planner_params.yaml" command="load" />
+        </node>
+
+        <include file="$(find navigation)/launch/amcl.launch"/>
+
+    </launch>

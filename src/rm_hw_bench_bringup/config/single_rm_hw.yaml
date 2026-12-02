@@ -1,0 +1,14 @@
+rm_hw:
+  bus:
+    - vcan0
+
+  loop_frequency: 1000
+  cycle_time_error_threshold: 0.001
+  thread_priority: 10
+
+  actuators:
+    left_front_wheel_motor:
+      bus: vcan0
+      id: 0x201
+      type: rm_3508
+      lp_cutoff_frequency: 50

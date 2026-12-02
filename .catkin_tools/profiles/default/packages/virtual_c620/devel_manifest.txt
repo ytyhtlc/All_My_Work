@@ -1,0 +1,6 @@
+virtual_c620
+/home/lichen/DX_test/catkin_test/devel/.private/virtual_c620/share/virtual_c620/cmake/virtual_c620Config-version.cmake /home/lichen/DX_test/catkin_test/devel/share/virtual_c620/cmake/virtual_c620Config-version.cmake
+/home/lichen/DX_test/catkin_test/devel/.private/virtual_c620/share/virtual_c620/cmake/virtual_c620Config.cmake /home/lichen/DX_test/catkin_test/devel/share/virtual_c620/cmake/virtual_c620Config.cmake
+/home/lichen/DX_test/catkin_test/devel/.private/virtual_c620/lib/python3/dist-packages/virtual_c620/__init__.py /home/lichen/DX_test/catkin_test/devel/lib/python3/dist-packages/virtual_c620/__init__.py
+/home/lichen/DX_test/catkin_test/devel/.private/virtual_c620/lib/pkgconfig/virtual_c620.pc /home/lichen/DX_test/catkin_test/devel/lib/pkgconfig/virtual_c620.pc
+/home/lichen/DX_test/catkin_test/devel/.private/virtual_c620/lib/virtual_c620/virtual_c620_node.py /home/lichen/DX_test/catkin_test/devel/lib/virtual_c620/virtual_c620_node.py
