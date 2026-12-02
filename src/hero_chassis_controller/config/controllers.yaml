@@ -1,0 +1,24 @@
+controller:
+  hero_chassis_controller:
+    type: hero_chassis_controller/HeroChassisController
+    # 轮子惯量很小，p=10 会在一个仿真步里把转速打过目标再反向，力矩平均接近 0。
+    pid_fl: { p: 1.0, i: 4.0, d: 0.0, i_clamp: 12.0, antiwindup: true }
+    pid_fr: { p: 1.0, i: 4.0, d: 0.0, i_clamp: 12.0, antiwindup: true }
+    pid_bl: { p: 1.0, i: 4.0, d: 0.0, i_clamp: 12.0, antiwindup: true }
+    pid_br: { p: 1.0, i: 4.0, d: 0.0, i_clamp: 12.0, antiwindup: true }
+
+    use_global_vel: false    #false=底盘模式，true=全局模式
+    global_frame: odom      #全局模式的世界系
+
+    # 在控制器里使用的相关限幅参数
+    max_vel_x: 0.6
+    max_vel_y: 0.6
+    max_vel_w: 1.2
+    max_acc_x: 1.5
+    max_acc_y: 1.5
+    max_acc_w: 3.0
+
+  # 关节状态控制器，获取关节状态的话题，TF
+  joint_state_controller:
+    type: joint_state_controller/JointStateController # 它的插件描述文件在发行版包里，这里的type不要改
+    publish_rate: 50

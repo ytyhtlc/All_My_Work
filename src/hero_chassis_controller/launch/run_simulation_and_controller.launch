@@ -1,0 +1,30 @@
+<launch>
+    <arg name="paused" default="false"/>
+    <include file="$(find rm_description_for_task)/launch/hero.launch">
+        <arg name="load_chassis" value="true"/>
+        <!-- simple：每轮一个接地球，摩擦方向锁在底盘系的辊轴上。realistic的16 个网格辊子会把求解器打满。 -->
+        <arg name="roller_type" value="simple"/>
+        <arg name="paused" value="$(arg paused)"/>
+    </include>
+    <rosparam file="$(find hero_chassis_controller)/config/controllers.yaml" command="load"/>
+
+    <!-- load the controllers -->
+    <node name="controller_spawner" pkg="controller_manager" type="spawner" respawn="false"
+    output="screen"
+    args="controller/hero_chassis_controller
+    controller/joint_state_controller"
+    />
+    <!-- 启动键盘节点 -->
+    <node name="wasd_teleop" pkg="hero_chassis_controller" type="wasd_teleop" output="screen"/>
+
+    <!-- 使用rviz配置并拉起rviz节点 -->
+    <arg name="rviz" default="true"/>
+    <node if="$(arg rviz)" name="rviz" pkg="rviz" type="rviz"
+          args="-d $(find rm_description_for_task)/rviz/hero_chassis_controller_model.rviz"/>
+
+    <!-- 启动机器人状态发布节点，发布TF -->
+    <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher">
+        <param name="publish_frequency" type="double" value="50.0"/>
+    </node>
+
+</launch>

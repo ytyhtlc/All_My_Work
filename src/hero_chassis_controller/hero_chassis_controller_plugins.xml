@@ -1,0 +1,22 @@
+<library path="lib/libhero_chassis_controller">
+
+    <class name="hero_chassis_controller/HeroChassisController"
+           type="hero_chassis_controller::HeroChassisController"
+           base_class_type="controller_interface::ControllerBase">
+    <description>
+        The heroChassisController is RoboMaster standard robot Chassis controller. It expects a EffortJointInterface
+        type of hardware interface.
+    </description>
+
+    </class>
+
+    <class name="hero_chassis_controller/SingleJointPositionController"
+           type="hero_chassis_controller::SingleJointPositionController"
+           base_class_type="controller_interface::ControllerBase">
+    <description>
+        Single-joint cascaded position controller. The position loop produces a
+        target velocity and the velocity loop produces a joint effort command.
+    </description>
+    </class>
+</library>
+
