@@ -3,7 +3,7 @@ rm_hw:
     - vcan0
 
   loop_frequency: 1000
-  cycle_time_error_threshold: 0.001
+  cycle_time_error_threshold: 0.0002
   thread_priority: 10
 
   actuators:

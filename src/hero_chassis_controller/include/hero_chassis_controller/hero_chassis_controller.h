@@ -131,6 +131,9 @@ class HeroChassisController : public controller_interface::Controller<
   double wz_filt_{0.0};
 
   std::mutex cmd_mutex_;
+
+  //上次发布的时间
+  ros::Time last_diag_pub_time_;
 };
 
 }  // namespace hero_chassis_controller

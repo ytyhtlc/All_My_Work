@@ -94,14 +94,45 @@ void HeroChassisController::starting(const ros::Time &time) {
   vy_filt_ = 0.0;
   wz_filt_ = 0.0;
 
+  last_diag_pub_time_ = ros::Time(0);
 }
 
 // 接收底盘速度消息回调
 void HeroChassisController::cmdVelCallback(
     const geometry_msgs::Twist::ConstPtr &msg) {
-  const double vx = msg->linear.x;
-  const double vy = msg->linear.y;
-  const double wz = msg->angular.z;
+  double vx = msg->linear.x;
+  double vy = msg->linear.y;
+  double wz = msg->angular.z;
+
+  bool use_global = false;
+  {
+    std::lock_guard<std::mutex> lock(cmd_mutex_);
+    use_global = use_global_vel_;
+  }
+
+  if (use_global)
+  {
+    geometry_msgs::Vector3Stamped vin, vout;
+    vin.header.stamp = ros::Time(0);
+    vin.header.frame_id = global_frame_;
+    vin.vector.x = vx;
+    vin.vector.y = vy;
+    vin.vector.z = 0.0;
+
+    try
+    {
+      vout = tf_buffer_.transform(vin, "base_link");
+      vx = vout.vector.x;
+      vy = vout.vector.y;
+    }
+    catch (const tf2::TransformException &ex)
+    {
+      ROS_WARN_THROTTLE(1.0, "global vel TF failed: %s; zero output", ex.what());
+      vx = 0.0;
+      vy = 0.0;
+      wz = 0.0;
+    }
+  }
 
   {
     std::lock_guard<std::mutex> lock(cmd_mutex_);
@@ -119,6 +150,10 @@ void HeroChassisController::modeCallback(const std_msgs::Bool::ConstPtr &msg) {
   {
     std::lock_guard<std::mutex> lock(cmd_mutex_);
     use_global_vel_ = msg->data;
+    vx_ = 0.0;
+    vy_ = 0.0;
+    wz_ = 0.0;
+    cmd_last_time_ = ros::Time(0);
   }
 
 }
@@ -172,7 +207,6 @@ void HeroChassisController::update(const ros::Time &time,
   //创建控制类成员的局部副本来接收共享变量
   double vx, vy, wz;
   ros::Time cmd_last_time;
-  bool use_global_vel;
   double max_vel_x, max_vel_y, max_vel_w;
   double max_acc_x, max_acc_y, max_acc_w;
 
@@ -182,7 +216,6 @@ void HeroChassisController::update(const ros::Time &time,
     vy = vy_;
     wz = wz_;
     cmd_last_time = cmd_last_time_;
-    use_global_vel = use_global_vel_;
     max_vel_x = max_vel_x_;
     max_vel_y = max_vel_y_;
     max_vel_w = max_vel_w_;
@@ -202,25 +235,6 @@ void HeroChassisController::update(const ros::Time &time,
   vx_cmd_ = vx;
   vy_cmd_ = vy;
   wz_cmd_ = wz;
-
-  // 判断全局系还是底盘系并分解速度
-
-  if (use_global_vel) {
-    geometry_msgs::Vector3Stamped vin, vout;
-    vin.header.stamp = ros::Time(0);
-    vin.header.frame_id = global_frame_;
-    vin.vector.x = vx;
-    vin.vector.y = vy;
-    vin.vector.z = 0.0;
-    try {
-      vout = tf_buffer_.transform(vin, "base_link");
-      vx_cmd_ = vout.vector.x;
-      vy_cmd_ = vout.vector.y;
-    } catch (const tf2::TransformException &ex) {
-      ROS_WARN_THROTTLE(1.0, "global vel TF failed: %s", ex.what());
-      // vx_cmd_/vy_cmd_ 已等于 vx_/vy_，保持底盘模式回退
-    }
-  }
 
   const double dt = period.toSec();
 
@@ -267,32 +281,6 @@ void HeroChassisController::update(const ros::Time &time,
   back_left_joint_.setCommand(pid_bl_.computeCommand(e_bl, period));
   back_right_joint_.setCommand(pid_br_.computeCommand(e_br, period));
 
-  // 发布4个轮分别的期望和实际速度的消息
-  std_msgs::Float64 msg;
-  msg.data = w_fl_;
-  pub_fl_des_.publish(msg);
-  msg.data = wfl_real;
-  pub_fl_act_.publish(msg);
-  msg.data = w_fr_;
-  pub_fr_des_.publish(msg);
-  msg.data = wfr_real;
-  pub_fr_act_.publish(msg);
-  msg.data = w_bl_;
-  pub_bl_des_.publish(msg);
-  msg.data = wbl_real;
-  pub_bl_act_.publish(msg);
-  msg.data = w_br_;
-  pub_br_des_.publish(msg);
-  msg.data = wbr_real;
-  pub_br_act_.publish(msg);
-
-  // 打印实际速度和目标速度日志
-  ROS_INFO_THROTTLE(1.0,
-                    "des FL=%.3f act=%.3f | FR des=%.3f act=%.3f | "
-                    "BL des=%.3f act=%.3f | BR des=%.3f act=%.3f",
-                    w_fl_, wfl_real, w_fr_, wfr_real, w_bl_, wbl_real, w_br_,
-                    wbr_real);
-
   /// 正运动学fk+odom+tf广播部分
 
   // 用读取到的实际速度FK解算出底盘bask_link下的速度
@@ -307,33 +295,63 @@ void HeroChassisController::update(const ros::Time &time,
     th_ += omega_body_ * dt;
   }
 
-  // 计算四元数
-  tf2::Quaternion quat;
-  quat.setRPY(0.0, 0.0, th_);
-  // 创建odom消息和发送
-  nav_msgs::Odometry odom;
-  odom.header.stamp = time;
-  odom.header.frame_id = "odom";
-  odom.child_frame_id = "base_link";
-  odom.pose.pose.position.x = x_;
-  odom.pose.pose.position.y = y_;
-  odom.pose.pose.position.z = 0.0;
-  odom.pose.pose.orientation = tf2::toMsg(quat);
-  odom.twist.twist.linear.x = vx_body_;
-  odom.twist.twist.linear.y = vy_body_;
-  odom.twist.twist.angular.z = omega_body_;
-  odom_pub_.publish(odom);
+  //判断发布频率
+  const bool publish_diag =
+      last_diag_pub_time_.isZero() ||
+      (time - last_diag_pub_time_).toSec() >= 0.02;  // 50 Hz
 
-  // 创建tf消息和广播
-  geometry_msgs::TransformStamped tf_msg;
-  tf_msg.header.stamp = time;
-  tf_msg.header.frame_id = "odom";
-  tf_msg.child_frame_id = "base_link";
-  tf_msg.transform.translation.x = x_;
-  tf_msg.transform.translation.y = y_;
-  tf_msg.transform.translation.z = 0.0;
-  tf_msg.transform.rotation = tf2::toMsg(quat);
-  tf_broadcaster_.sendTransform(tf_msg);
+  if (publish_diag) {
+    last_diag_pub_time_ = time;
+
+    // 发布4个轮分别的期望和实际速度的消息
+    std_msgs::Float64 msg;
+    msg.data = w_fl_;
+    pub_fl_des_.publish(msg);
+    msg.data = wfl_real;
+    pub_fl_act_.publish(msg);
+    msg.data = w_fr_;
+    pub_fr_des_.publish(msg);
+    msg.data = wfr_real;
+    pub_fr_act_.publish(msg);
+    msg.data = w_bl_;
+    pub_bl_des_.publish(msg);
+    msg.data = wbl_real;
+    pub_bl_act_.publish(msg);
+    msg.data = w_br_;
+    pub_br_des_.publish(msg);
+    msg.data = wbr_real;
+    pub_br_act_.publish(msg);
+
+    // 计算四元数
+    tf2::Quaternion quat;
+    quat.setRPY(0.0, 0.0, th_);
+    // 创建odom消息和发送
+    nav_msgs::Odometry odom;
+    odom.header.stamp = time;
+    odom.header.frame_id = "odom";
+    odom.child_frame_id = "base_link";
+    odom.pose.pose.position.x = x_;
+    odom.pose.pose.position.y = y_;
+    odom.pose.pose.position.z = 0.0;
+    odom.pose.pose.orientation = tf2::toMsg(quat);
+    odom.twist.twist.linear.x = vx_body_;
+    odom.twist.twist.linear.y = vy_body_;
+    odom.twist.twist.angular.z = omega_body_;
+    odom_pub_.publish(odom);
+
+    // 创建tf消息和广播
+    geometry_msgs::TransformStamped tf_msg;
+    tf_msg.header.stamp = time;
+    tf_msg.header.frame_id = "odom";
+    tf_msg.child_frame_id = "base_link";
+    tf_msg.transform.translation.x = x_;
+    tf_msg.transform.translation.y = y_;
+    tf_msg.transform.translation.z = 0.0;
+    tf_msg.transform.rotation = tf2::toMsg(quat);
+    tf_broadcaster_.sendTransform(tf_msg);
+  }
+
+
 }
 
 
