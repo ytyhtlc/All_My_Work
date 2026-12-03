@@ -22,3 +22,6 @@ __pycache__/
 artifacts/recordings/
 artifacts/incidents/
 artifacts/acceptance/
+
+.catkin_tools/
+.catkin_workspace

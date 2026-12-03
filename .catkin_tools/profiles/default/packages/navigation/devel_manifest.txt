@@ -1,4 +1,0 @@
-navigation
-/home/lichen/DX_test/catkin_test/devel/.private/navigation/share/navigation/cmake/navigationConfig-version.cmake /home/lichen/DX_test/catkin_test/devel/share/navigation/cmake/navigationConfig-version.cmake
-/home/lichen/DX_test/catkin_test/devel/.private/navigation/share/navigation/cmake/navigationConfig.cmake /home/lichen/DX_test/catkin_test/devel/share/navigation/cmake/navigationConfig.cmake
-/home/lichen/DX_test/catkin_test/devel/.private/navigation/lib/pkgconfig/navigation.pc /home/lichen/DX_test/catkin_test/devel/lib/pkgconfig/navigation.pc

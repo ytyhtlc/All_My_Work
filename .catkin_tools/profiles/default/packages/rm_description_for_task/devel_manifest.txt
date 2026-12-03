@@ -1,4 +1,0 @@
-rm_description_for_task
-/home/lichen/DX_test/catkin_test/devel/.private/rm_description_for_task/share/rm_description_for_task/cmake/rm_description_for_taskConfig.cmake /home/lichen/DX_test/catkin_test/devel/share/rm_description_for_task/cmake/rm_description_for_taskConfig.cmake
-/home/lichen/DX_test/catkin_test/devel/.private/rm_description_for_task/share/rm_description_for_task/cmake/rm_description_for_taskConfig-version.cmake /home/lichen/DX_test/catkin_test/devel/share/rm_description_for_task/cmake/rm_description_for_taskConfig-version.cmake
-/home/lichen/DX_test/catkin_test/devel/.private/rm_description_for_task/lib/pkgconfig/rm_description_for_task.pc /home/lichen/DX_test/catkin_test/devel/lib/pkgconfig/rm_description_for_task.pc

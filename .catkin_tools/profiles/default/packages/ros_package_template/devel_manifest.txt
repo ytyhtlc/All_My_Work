@@ -1,6 +1,0 @@
-rm_template
-/home/lichen/DX_test/catkin_test/devel/.private/ros_package_template/share/ros_package_template/cmake/ros_package_templateConfig.cmake /home/lichen/DX_test/catkin_test/devel/share/ros_package_template/cmake/ros_package_templateConfig.cmake
-/home/lichen/DX_test/catkin_test/devel/.private/ros_package_template/share/ros_package_template/cmake/ros_package_templateConfig-version.cmake /home/lichen/DX_test/catkin_test/devel/share/ros_package_template/cmake/ros_package_templateConfig-version.cmake
-/home/lichen/DX_test/catkin_test/devel/.private/ros_package_template/lib/libros_package_template_core.so /home/lichen/DX_test/catkin_test/devel/lib/libros_package_template_core.so
-/home/lichen/DX_test/catkin_test/devel/.private/ros_package_template/lib/pkgconfig/ros_package_template.pc /home/lichen/DX_test/catkin_test/devel/lib/pkgconfig/ros_package_template.pc
-/home/lichen/DX_test/catkin_test/devel/.private/ros_package_template/lib/ros_package_template/ros_package_template /home/lichen/DX_test/catkin_test/devel/lib/ros_package_template/ros_package_template
