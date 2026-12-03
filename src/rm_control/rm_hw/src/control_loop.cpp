@@ -36,6 +36,8 @@
 //
 #include "rm_hw/control_loop.h"
 #include <stdexcept>
+#include <exception>
+#include <cmath>
 
 namespace rm_hw
 {
@@ -48,6 +50,16 @@ RmRobotHWLoop::RmRobotHWLoop(ros::NodeHandle& nh, std::shared_ptr<RmRobotHW> har
   error += !nh_p.getParam("loop_frequency", loop_hz_);
   error += !nh_p.getParam("cycle_time_error_threshold", cycle_time_error_threshold_);
   error += !nh_p.getParam("thread_priority", thread_priority);
+  if (!isfinite(loop_hz_) || loop_hz_ < 0.0)
+    throw std::runtime_error("loop_frequency must be finite and > 0");
+
+  if (!std::isfinite(cycle_time_error_threshold_) ||
+    cycle_time_error_threshold_ < 0.0)
+    throw std::runtime_error("cycle_time_error_threshold must be finite and >= 0");
+
+  if (thread_priority < 1 || thread_priority > 99)
+    throw std::runtime_error("thread_priority must be in [1, 99] for SCHED_FIFO");
+
   if (error > 0)
   {
     char error_message[] = "could not retrieve one of the required parameters\n\trm_hw/loop_hz or "
@@ -79,7 +91,23 @@ RmRobotHWLoop::RmRobotHWLoop(ros::NodeHandle& nh, std::shared_ptr<RmRobotHW> har
   loop_thread_ = std::thread([&]() {
     while (loop_running_)
     {
+      try
+      {
         update();
+      }
+      catch (const std::exception& e)
+      {
+        ROS_FATAL_STREAM("Control loop exception:"  << e.what());
+        ros::shutdown();
+        break;
+      }
+      catch (...)
+      {
+        ROS_FATAL("Control loop unknown exception");
+        ros::shutdown();
+        break;
+      }
+
     }
   });
   sched_param sched{ .sched_priority = thread_priority };

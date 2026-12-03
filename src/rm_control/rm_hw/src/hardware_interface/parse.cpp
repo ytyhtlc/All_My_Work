@@ -534,8 +534,29 @@ bool RmRobotHW::setupTransmission(ros::NodeHandle& root_nh)
   act_to_jnt_state_ = robot_transmissions_.get<transmission_interface::ActuatorToJointStateInterface>();
   jnt_to_act_effort_ = robot_transmissions_.get<transmission_interface::JointToActuatorEffortInterface>();
 
-  auto effort_joint_interface = this->get<hardware_interface::EffortJointInterface>();
+  //判断transmission和关节力矩是否正确注册好接口
+  if (!act_to_jnt_state_ || !jnt_to_act_effort_)
+  {
+    ROS_ERROR("Transmission interfaces are missing; check URDF transmissions");
+    return false;
+  }
+
+  auto effort_joint_interface =
+      this->get<hardware_interface::EffortJointInterface>();
+  if (!effort_joint_interface)
+  {
+    ROS_ERROR("EffortJointInterface is not registered; "
+              "check URDF transmission hardwareInterface");
+    return false;
+  }
+
   std::vector<std::string> names = effort_joint_interface->getNames();
+  if (names.empty())
+  {
+    ROS_ERROR("EffortJointInterface has no joints");
+    return false;
+  }
+
   for (const auto& name : names)
     effort_joint_handles_.push_back(effort_joint_interface->getHandle(name));
 

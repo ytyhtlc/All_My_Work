@@ -89,17 +89,19 @@ void CanBus::write()
         continue;
       const ActCoeff& act_coeff = data_ptr_.type2act_coeffs_->find(item.second.type)->second;
       int id = item.first - 0x201;
-      double cmd =
+      const double limit_cmd =
           minAbs(act_coeff.effort2act * item.second.exe_effort, act_coeff.max_out);  // add max_range to act_data
+      const int16_t cmd_m = static_cast<int16_t>(limit_cmd);
+      const uint16_t cmd = static_cast<uint16_t>(cmd_m);
       if (-1 < id && id < 4)
       {
-        rm_frame0_.data[2 * id] = static_cast<uint8_t>(static_cast<int16_t>(cmd) >> 8u);
-        rm_frame0_.data[2 * id + 1] = static_cast<uint8_t>(cmd);
+        rm_frame0_.data[2 * id] = static_cast<uint8_t>(cmd >> 8u);
+        rm_frame0_.data[2 * id + 1] = static_cast<uint8_t>(cmd & 0xFF);
       }
       else if (3 < id && id < 8)
       {
-        rm_frame1_.data[2 * (id - 4)] = static_cast<uint8_t>(static_cast<int16_t>(cmd) >> 8u);
-        rm_frame1_.data[2 * (id - 4) + 1] = static_cast<uint8_t>(cmd);
+        rm_frame1_.data[2 * (id - 4)] = static_cast<uint8_t>(cmd >> 8u);
+        rm_frame1_.data[2 * (id - 4) + 1] = static_cast<uint8_t>(cmd & 0xFF);
       }
     }
     else if (item.second.type.find("cheetah") != std::string::npos)
@@ -204,7 +206,7 @@ void CanBus::read(ros::Time time)
         act_data.q_last = act_data.q_raw;
         // Converter raw CAN data to position velocity and effort.
         act_data.pos =
-            act_coeff.act2pos * static_cast<double>(act_data.q_raw + 8191 * act_data.q_circle) + act_data.offset;
+            act_coeff.act2pos * static_cast<double>(act_data.q_raw + 8192 * act_data.q_circle) + act_data.offset;
         act_data.vel = act_coeff.act2vel * static_cast<double>(act_data.qd_raw);
         act_data.effort = act_coeff.act2effort * static_cast<double>(cur);
         // Low pass filter
