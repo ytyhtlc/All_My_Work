@@ -1,10 +1,14 @@
 <launch>
   <arg name="mode" default="virtual"/>
+  <!-- 增加bus数量要在这里添加bus参数 -->
   <arg name="bus" default="$(eval 'vcan0' if mode == 'virtual' else 'can0')"/>
+  <arg name="bus2" default="vcan1"/>
+  <arg name="bus3" default="vcan2"/>
+
   <arg name="controller" default="hero"/>
   <arg name="motor_id" default="4"/>
   <arg name="mechanical_reduction" default="19.2032"/>
-  <arg name="position_step" default="0.2"/>
+  <arg name="position_step" default="1.0"/>
   <arg name="teleop" default="true"/>
   <arg name="dashboard" default="true"/>
   <arg name="dashboard_port" default="8620"/>
@@ -16,11 +20,16 @@
 
   <group if="$(eval controller == 'hero')">
     <include file="$(find rm_hw_bench_bringup)/launch/hero_rm_hw.launch">
+      <!-- 这里添加bus参数传入 -->
       <arg name="bus" value="$(arg bus)"/>
+      <arg name="bus2" value="$(arg bus2)"/>
+      <arg name="bus3" value="$(arg bus3)"/>
+
     </include>
   </group>
   <group if="$(eval controller == 'position')">
     <include file="$(find rm_hw_bench_bringup)/launch/single_rm_hw.launch">
+      <!-- 这里单电机模式只能有一个bus，多了也没用 -->
       <arg name="bus" value="$(arg bus)"/>
       <arg name="motor_id" value="$(arg motor_id)"/>
       <arg name="mechanical_reduction" value="$(arg mechanical_reduction)"/>

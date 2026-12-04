@@ -1,5 +1,7 @@
 <launch>
   <arg name="bus"/>
+  <arg name="bus2"/>
+  <arg name="bus3"/>
 
   <param name="robot_description"
          command="$(find xacro)/xacro
@@ -16,10 +18,10 @@
   <rosparam file="$(find hero_chassis_controller)/config/controllers.yaml" command="load"/>
 
   <rosparam param="/rm_hw/bus" subst_value="true">[$(arg bus)]</rosparam>
-  <rosparam param="/rm_hw/actuators/left_front_wheel_motor/bus" subst_value="true">$(arg bus)</rosparam>
-  <rosparam param="/rm_hw/actuators/right_front_wheel_motor/bus" subst_value="true">$(arg bus)</rosparam>
-  <rosparam param="/rm_hw/actuators/left_back_wheel_motor/bus" subst_value="true">$(arg bus)</rosparam>
-  <rosparam param="/rm_hw/actuators/right_back_wheel_motor/bus" subst_value="true">$(arg bus)</rosparam>
+  <rosparam param="/rm_hw/actuators/left_front_wheel_motor/bus" subst_value="true">$(arg bus2)</rosparam>
+  <rosparam param="/rm_hw/actuators/right_front_wheel_motor/bus" subst_value="true">$(arg bus2)</rosparam>
+  <rosparam param="/rm_hw/actuators/left_back_wheel_motor/bus" subst_value="true">$(arg bus3)</rosparam>
+  <rosparam param="/rm_hw/actuators/right_back_wheel_motor/bus" subst_value="true">$(arg bus3)</rosparam>
 
   <node name="rm_hw" pkg="rm_hw" type="rm_hw" output="screen" required="true"/>
 

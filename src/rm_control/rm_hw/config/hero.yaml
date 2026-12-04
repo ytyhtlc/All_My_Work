@@ -1,6 +1,6 @@
 rm_hw:
   bus:
-    - vcan0
+    - vcan1
 
   loop_frequency: 1000
   cycle_time_error_threshold: 0.0002
@@ -8,7 +8,7 @@ rm_hw:
 
   actuators:
     left_front_wheel_motor:
-      bus: vcan0
+      bus: vcan1
       id: 0x201
       type: rm_3508
       lp_cutoff_frequency: 50
