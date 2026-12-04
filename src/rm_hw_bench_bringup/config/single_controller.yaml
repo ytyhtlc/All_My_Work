@@ -9,7 +9,12 @@ controller:
     wrap_position_error: true
     position_deadband: 0.02
     velocity_deadband: 0.02
-    friction_feedforward: 0.40
+    velocity_reset_threshold: 0.15
+    static_friction_feedforward: 0.60
+    kinetic_friction_feedforward: 0.32
+    friction_velocity_on_threshold: 0.10
+    friction_velocity_off_threshold: 0.03
+    friction_feedforward_transition_time: 0.05
     friction_feedforward_scale: 0.10
     friction_feedforward_on_error: 0.05
     friction_feedforward_off_error: 0.02
@@ -24,13 +29,13 @@ controller:
       antiwindup: true
 
     velocity_pid:
-      p: 0.1
-      i: 1.8
+      p: 0.12
+      i: 1.2
       d: 0.0
-      i_clamp: 1.0
+      i_clamp: 0.6
       antiwindup: true
 
 keyboard_teleop:
   position_command_topic: /controller/single_joint_position_controller/command
   position_joint: left_front_wheel_joint
-  position_step: 0.2
+  position_step: 1

@@ -21,7 +21,7 @@ rviz="false"
 record="false"
 bitrate="1000000"
 mechanical_reduction="19.2032"
-position_step="0.2"
+position_step="1.0"
 build_first=true
 launch_args=()
 

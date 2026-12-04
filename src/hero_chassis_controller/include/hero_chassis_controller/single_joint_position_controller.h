@@ -40,7 +40,13 @@ class SingleJointPositionController
   double target_velocity_{0.0};
   double position_deadband_{0.01};
   double velocity_deadband_{0.01};
-  double friction_feedforward_{0.20};
+  double velocity_reset_threshold_{0.10};
+  double static_friction_feedforward_{0.20};
+  double kinetic_friction_feedforward_{0.14};
+  double friction_velocity_on_threshold_{0.10};
+  double friction_velocity_off_threshold_{0.03};
+  double friction_feedforward_transition_time_{0.03};
+  double friction_feedforward_magnitude_{0.0};
   double friction_feedforward_scale_{0.15};
   double friction_feedforward_on_error_{0.05};
   double friction_feedforward_off_error_{0.02};
@@ -48,6 +54,7 @@ class SingleJointPositionController
   double target_velocity_accel_limit_{3.0};
   double previous_velocity_error_{0.0};
   bool friction_feedforward_active_{false};
+  bool friction_moving_{false};
   bool has_previous_velocity_error_{false};
   bool wrap_position_error_{true};
 };

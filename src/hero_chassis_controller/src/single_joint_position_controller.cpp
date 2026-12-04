@@ -28,7 +28,22 @@ bool SingleJointPositionController::init(
   controller_nh.param("wrap_position_error", wrap_position_error_, true);
   controller_nh.param("position_deadband", position_deadband_, 0.01);
   controller_nh.param("velocity_deadband", velocity_deadband_, 0.01);
-  controller_nh.param("friction_feedforward", friction_feedforward_, 0.20);
+  controller_nh.param("velocity_reset_threshold",
+                      velocity_reset_threshold_, 0.10);
+  controller_nh.param("friction_feedforward",
+                      static_friction_feedforward_, 0.20);
+  controller_nh.param("static_friction_feedforward",
+                      static_friction_feedforward_,
+                      static_friction_feedforward_);
+  controller_nh.param("kinetic_friction_feedforward",
+                      kinetic_friction_feedforward_,
+                      0.7 * static_friction_feedforward_);
+  controller_nh.param("friction_velocity_on_threshold",
+                      friction_velocity_on_threshold_, 0.10);
+  controller_nh.param("friction_velocity_off_threshold",
+                      friction_velocity_off_threshold_, 0.03);
+  controller_nh.param("friction_feedforward_transition_time",
+                      friction_feedforward_transition_time_, 0.03);
   controller_nh.param("friction_feedforward_scale",
                       friction_feedforward_scale_, 0.15);
   controller_nh.param("friction_feedforward_on_error",
@@ -39,6 +54,15 @@ bool SingleJointPositionController::init(
                       friction_feedforward_decel_scale_, 0.5);
   controller_nh.param("target_velocity_accel_limit",
                       target_velocity_accel_limit_, 3.0);
+
+  if (kinetic_friction_feedforward_ < 0.0 ||
+      static_friction_feedforward_ < kinetic_friction_feedforward_ ||
+      friction_velocity_on_threshold_ <=
+          friction_velocity_off_threshold_ ||
+      friction_feedforward_transition_time_ <= 0.0) {
+    ROS_ERROR("Invalid friction compensation parameters.");
+    return false;
+  }
 
   if (!position_pid_.init(ros::NodeHandle(controller_nh, "position_pid"))) {
     ROS_ERROR("Failed to initialize position PID.");
@@ -71,6 +95,8 @@ void SingleJointPositionController::starting(const ros::Time &time) {
   target_position_.store(joint_.getPosition(), std::memory_order_relaxed);
   target_velocity_ = 0.0;
   friction_feedforward_active_ = false;
+  friction_moving_ = false;
+  friction_feedforward_magnitude_ = static_friction_feedforward_;
   has_previous_velocity_error_ = false;
 }
 
@@ -131,6 +157,13 @@ void SingleJointPositionController::update(const ros::Time &time,
   }
 
   const double velocity_error = target_velocity_ - current_velocity;
+  if (!friction_moving_ &&
+      std::fabs(current_velocity) > friction_velocity_on_threshold_) {
+    friction_moving_ = true;
+  } else if (friction_moving_ &&
+             std::fabs(current_velocity) < friction_velocity_off_threshold_) {
+    friction_moving_ = false;
+  }
   if (!friction_feedforward_active_ &&
       std::fabs(velocity_error) > friction_feedforward_on_error_) {
     friction_feedforward_active_ = true;
@@ -142,6 +175,7 @@ void SingleJointPositionController::update(const ros::Time &time,
   const double control_velocity_error =
       std::fabs(velocity_error) <= velocity_deadband_ ? 0.0 : velocity_error;
   if (has_previous_velocity_error_ && control_velocity_error != 0.0 &&
+      std::fabs(control_velocity_error) > velocity_reset_threshold_ &&
       previous_velocity_error_ * control_velocity_error < 0.0) {
     velocity_pid_.reset();
   }
@@ -158,9 +192,22 @@ void SingleJointPositionController::update(const ros::Time &time,
         target_velocity_ * velocity_error < 0.0;
     const double feedforward_scale =
         decelerating ? friction_feedforward_decel_scale_ : 1.0;
+    const double target_friction_feedforward =
+        friction_moving_ ? kinetic_friction_feedforward_
+                         : static_friction_feedforward_;
+    const double transition_alpha =
+        period.toSec() /
+        (friction_feedforward_transition_time_ + period.toSec());
+    friction_feedforward_magnitude_ +=
+        transition_alpha *
+        (target_friction_feedforward - friction_feedforward_magnitude_);
     friction_effort =
-        feedforward_scale * friction_feedforward_ *
+        feedforward_scale * friction_feedforward_magnitude_ *
         std::tanh(target_velocity_ / friction_feedforward_scale_);
+  } else {
+    friction_feedforward_magnitude_ = friction_moving_
+                                          ? kinetic_friction_feedforward_
+                                          : static_friction_feedforward_;
   }
   const double effort = feedback_effort + friction_effort;
   joint_.setCommand(effort);

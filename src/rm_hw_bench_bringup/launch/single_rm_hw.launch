@@ -2,7 +2,7 @@
   <arg name="bus"/>
   <arg name="motor_id" default="4"/>
   <arg name="mechanical_reduction" default="19.2032"/>
-  <arg name="position_step" default="0.2"/>
+  <arg name="position_step" default="1.0"/>
 
   <param name="robot_description"
          command="$(find xacro)/xacro
